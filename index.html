@@ -159,6 +159,26 @@
       font-weight: 850;
     }
 
+    .menu-wallet {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: fit-content;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 820;
+    }
+
+    .menu-wallet b {
+      color: var(--accent);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
     .quest-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -217,6 +237,14 @@
       box-shadow: inset 0 0 0 1px rgba(226, 185, 87, 0.34);
     }
 
+    .weapon-card.owned,
+    .quest-card.owned,
+    .upgrade.owned {
+      border-color: rgba(112, 192, 131, 0.65);
+      background: linear-gradient(145deg, rgba(112, 192, 131, 0.18), rgba(255, 255, 255, 0.07));
+      box-shadow: inset 0 0 0 1px rgba(112, 192, 131, 0.18);
+    }
+
     .weapon-card strong {
       display: block;
       font-size: 13px;
@@ -229,6 +257,18 @@
       color: var(--muted);
       font-size: 11px;
       line-height: 1.22;
+    }
+
+    .owned-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: rgba(112, 192, 131, 0.18);
+      color: var(--good);
+      font-size: 10px;
+      font-weight: 850;
+      text-transform: uppercase;
     }
 
     .quest-icon {
@@ -397,6 +437,55 @@
       font-size: 14px;
       font-weight: 700;
       line-height: 1.25;
+    }
+
+    .range-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .range-control {
+      padding: 7px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 720;
+      line-height: 1.2;
+    }
+
+    .range-control b {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--accent);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .range-tip {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 720;
+      line-height: 1.25;
+    }
+
+    .range-weapon-guide {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      background: rgba(216, 170, 116, 0.11);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 760;
+      line-height: 1.25;
+      text-align: left;
     }
 
     .target-health {
@@ -586,6 +675,10 @@
         grid-template-columns: 1fr;
       }
 
+      .range-controls {
+        grid-template-columns: 1fr;
+      }
+
       .weapon-grid {
         grid-template-columns: 1fr;
       }
@@ -633,6 +726,7 @@
 
     <section class="quest-strip" id="questMenu">
       <h1 class="quest-title">Wild Bounty</h1>
+      <div class="menu-wallet"><b>Coins</b><span id="menuCoinStat">0</span></div>
       <div class="weapon-title">Choose Weapon</div>
       <div class="weapon-grid" id="weaponGrid"></div>
       <div class="weapon-title">Choose Quest</div>
@@ -644,7 +738,13 @@
     <div class="meter-dock" id="meterDock"></div>
     <div class="reload-banner hidden" id="reloadBanner">Reloading</div>
     <div class="clip-counter" id="clipCounter"><b>Clip</b><span>3/3</span></div>
-    <div class="range-panel hidden" id="rangePanel"><strong>Firing Range</strong><span id="rangeText"></span></div>
+    <div class="range-panel hidden" id="rangePanel">
+      <strong>Firing Range</strong>
+      <span id="rangeText"></span>
+      <div class="range-weapon-guide" id="rangeWeaponGuide"></div>
+      <div class="range-controls" id="rangeControls"></div>
+      <div class="range-tip" id="rangeTip"></div>
+    </div>
     <div class="target-health hidden" id="targetHealth">
       <div class="target-health-label"><span>Target Health</span><span id="targetHealthText">0/0</span></div>
       <div class="meter-track"><div class="meter-fill" id="targetHealthFill"></div></div>
@@ -685,12 +785,16 @@
     const questGrid = document.getElementById("questGrid");
     const weaponGrid = document.getElementById("weaponGrid");
     const questMenu = document.getElementById("questMenu");
+    const menuCoinStat = document.getElementById("menuCoinStat");
     const upgradesEl = document.getElementById("upgrades");
     const meterDock = document.getElementById("meterDock");
     const reloadBanner = document.getElementById("reloadBanner");
     const clipCounter = document.getElementById("clipCounter");
     const rangePanel = document.getElementById("rangePanel");
     const rangeText = document.getElementById("rangeText");
+    const rangeWeaponGuide = document.getElementById("rangeWeaponGuide");
+    const rangeControls = document.getElementById("rangeControls");
+    const rangeTip = document.getElementById("rangeTip");
     const targetHealth = document.getElementById("targetHealth");
     const targetHealthText = document.getElementById("targetHealthText");
     const targetHealthFill = document.getElementById("targetHealthFill");
@@ -888,6 +992,18 @@
         chargeRate: 0.48
       },
       {
+        id: "draw",
+        name: "Drawlock Rifle",
+        short: "Hold fire to charge unscoped. Headshots require full charge.",
+        pros: ["Can charge without scoping", "Good for flexible aiming", "Full-charge headshots still matter"],
+        cons: ["Lower damage than standard rifles", "Needs manual charge timing", "No headshots unless fully charged"],
+        cost: 0,
+        color: "#f0a35c",
+        damage: 0.6,
+        chargeRate: 0.38,
+        manualCharge: true
+      },
+      {
         id: "rail",
         name: "Railspike Rifle",
         short: "Pierces enemies. Full charge boosts pierce damage.",
@@ -925,18 +1041,6 @@
         focus: true
       },
       {
-        id: "draw",
-        name: "Drawlock Rifle",
-        short: "Hold fire to charge unscoped. Headshots require full charge.",
-        pros: ["Can charge without scoping", "Good for flexible aiming", "Full-charge headshots still matter"],
-        cons: ["Lower damage than standard rifles", "Needs manual charge timing", "No headshots unless fully charged"],
-        cost: 120,
-        color: "#f0a35c",
-        damage: 0.6,
-        chargeRate: 0.38,
-        manualCharge: true
-      },
-      {
         id: "bow",
         name: "Hawkeye Bow",
         short: "Silent arrow. Charges scoped or while holding fire.",
@@ -952,19 +1056,20 @@
       {
         id: "buckshot",
         name: "Buckshot Rifle",
-        short: "Buckshot spread with knockback. Big clip, slower reload.",
-        pros: ["Buckshot spread", "Knocks targets back", "Large magazine"],
-        cons: ["Less precise at range", "Slower reload", "Needs clean aim to land multiple pellets"],
+        short: "Manual-charge buckshot with heavy knockback. No scope.",
+        pros: ["Stronger buckshot spread", "Manual charge without zooming", "Heavy knockback", "Large magazine"],
+        cons: ["Cannot zoom", "Less precise at range", "Slower reload"],
         cost: 245,
         color: "#d8aa74",
-        damage: 0.2,
-        chargeRate: 0.36,
+        damage: 0.28,
+        chargeRate: 0.44,
         baseClip: 8,
         reloadExtra: 0.95,
+        manualCharge: true,
         buckshot: true,
-        pellets: 8,
-        spread: 66,
-        knockback: 24
+        pellets: 10,
+        spread: 58,
+        knockback: 34
       },
       {
         id: "bargain",
@@ -1015,6 +1120,60 @@
         damage: 0.7,
         chargeRate: 0.31,
         frost: true
+      },
+      {
+        id: "scatterglass",
+        name: "Scatterglass Shotgun",
+        short: "Wide crystal shotgun. Full charge tightens shards into brutal close-range bursts.",
+        pros: ["Second shotgun", "Huge pellet count", "Excellent close-range burst", "Manual charge without zoom"],
+        cons: ["Cannot zoom", "Short effective range", "Small clip"],
+        cost: 280,
+        color: "#ff8ed8",
+        damage: 0.18,
+        chargeRate: 0.5,
+        baseClip: 5,
+        reloadExtra: 0.75,
+        manualCharge: true,
+        buckshot: true,
+        pellets: 14,
+        spread: 88,
+        knockback: 18
+      },
+      {
+        id: "prism",
+        name: "Prism Lance",
+        short: "Full-charge hits split into bright shards that spear nearby targets.",
+        pros: ["Full-charge shard split", "Strong against grouped targets", "Accurate single target"],
+        cons: ["Needs full charge", "Shard damage needs nearby targets", "Average base damage"],
+        cost: 310,
+        color: "#f7a7ff",
+        damage: 0.74,
+        chargeRate: 0.3,
+        prism: true
+      },
+      {
+        id: "anchor",
+        name: "Anchorline Rifle",
+        short: "Charged shots tether targets back toward your aim and slow their run.",
+        pros: ["Pulls targets back", "Strong range control", "Great in training lanes"],
+        cons: ["Lower damage", "Control needs charged hits", "No bonus on misses"],
+        cost: 260,
+        color: "#9fd0c3",
+        damage: 0.62,
+        chargeRate: 0.33,
+        anchor: true
+      },
+      {
+        id: "echo",
+        name: "Echochamber Rifle",
+        short: "Full-charge hits echo a second pulse into the same target.",
+        pros: ["Delayed-style burst damage", "Rewards full charge", "Reliable on tough targets"],
+        cons: ["Weaker quick shots", "Echo needs a hit", "No crowd control"],
+        cost: 295,
+        color: "#d7f06f",
+        damage: 0.58,
+        chargeRate: 0.35,
+        echo: true
       }
     ];
 
@@ -1052,6 +1211,33 @@
     const storeKey = "wild-bounty-save";
     const save = loadSave();
     const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const rangeTips = [
+      "Tip 1: Head markers take the most damage when your weapon allows headshots.",
+      "Tip 2: Right click to zoom with scoped rifles; zooming also builds charge.",
+      "Tip 3: Manual-charge weapons build charge while you hold left click.",
+      "Tip 4: This is your charge meter: fuller bars mean harder hits.",
+      "Tip 5: Release left click on a manual-charge weapon to fire the stored shot.",
+      "Tip 6: Press R before you are empty if you have a quiet moment.",
+      "Tip 7: Rushing reloads can save time, but repeated taps raise jam risk.",
+      "Tip 8: Watch the clip counter so you do not start a tough target empty.",
+      "Tip 9: Moving targets are easier to hit if you track first, then fire.",
+      "Tip 10: For long shots, wait for your crosshair to settle before firing.",
+      "Tip 11: Buckshot lands best at close or mid range where more pellets connect.",
+      "Tip 12: Buckshot cannot zoom; hold left click to charge it manually.",
+      "Tip 13: Knockback can buy space when a target is about to cross the screen.",
+      "Tip 14: Railspike needs scope before firing, so right click first.",
+      "Tip 15: Pierce shots reward lining targets up before you pull the trigger.",
+      "Tip 16: Focus Rifle stores focus from kills; press Q to spend it.",
+      "Tip 17: Press H to use a tonic when health gets dangerous.",
+      "Tip 18: Escape returns to the quest board and clears the active drill.",
+      "Tip 19: Full charge unlocks the best headshot value on manual-charge rifles.",
+      "Tip 20: Body shots are safer, but headshots end tough targets faster.",
+      "Tip 21: The target health bar shows the closest range dummy to your aim.",
+      "Tip 22: Upgrading damage improves every weapon, including pellet weapons.",
+      "Tip 23: Scope upgrades increase zoom strength for rifles that can scope.",
+      "Tip 24: Larger magazines reduce reload pressure during multi-target drills.",
+      "Tip 25: If a weapon feels slow, upgrade reload speed or pick cleaner shots."
+    ];
     const state = {
       mode: "menu",
       quest: null,
@@ -1087,10 +1273,13 @@
       cheatBuffer: "",
       rangeStep: 0,
       rangeTimer: 0,
+      rangeTipIndex: 0,
+      rangeTipTimer: 0,
       sway: 0,
       spawnTimer: 0
     };
     save.unlockedWeapons.longshot = true;
+    save.unlockedWeapons.draw = true;
     save.unlockedQuests.range = true;
     save.unlockedQuests.deer = true;
     save.unlockedQuests.boar = true;
@@ -1100,6 +1289,21 @@
     });
 
     function loadSave() {
+      localStorage.removeItem(storeKey);
+      return freshSave();
+    }
+
+    function freshSave() {
+      return {
+        coins: 0,
+        levels: { damage: 0, scope: 0, mag: 0, reload: 0 },
+        unlockedWeapons: { longshot: true, draw: true },
+        unlockedQuests: { deer: true, boar: true, outlaw: true },
+        items: { tonic: 0, oil: 0, vest: 0 }
+      };
+    }
+
+    function loadStoredSave() {
       try {
         const parsed = JSON.parse(localStorage.getItem(storeKey));
         return {
@@ -1110,7 +1314,7 @@
             mag: Number(parsed?.levels?.mag) || 0,
             reload: Number(parsed?.levels?.reload) || 0
           },
-          unlockedWeapons: parsed?.unlockedWeapons || { longshot: true },
+          unlockedWeapons: parsed?.unlockedWeapons || { longshot: true, draw: true },
           unlockedQuests: parsed?.unlockedQuests || { deer: true, boar: true, outlaw: true },
           items: parsed?.items || { tonic: 0, oil: 0, vest: 0 }
         };
@@ -1118,7 +1322,7 @@
         return {
           coins: 0,
           levels: { damage: 0, scope: 0, mag: 0, reload: 0 },
-          unlockedWeapons: { longshot: true },
+          unlockedWeapons: { longshot: true, draw: true },
           unlockedQuests: { deer: true, boar: true, outlaw: true },
           items: { tonic: 0, oil: 0, vest: 0 }
         };
@@ -1127,6 +1331,38 @@
 
     function persist() {
       localStorage.setItem(storeKey, JSON.stringify(save));
+    }
+
+    function resetAllStats() {
+      if (!window.confirm("Reset all coins, upgrades, items, unlocks, and current progress?")) return;
+      localStorage.removeItem(storeKey);
+      Object.assign(save, freshSave());
+      state.mode = "menu";
+      state.quest = null;
+      state.targets = [];
+      state.particles = [];
+      state.tracers = [];
+      state.floating = [];
+      state.weaponId = "longshot";
+      state.health = state.maxHealth;
+      state.ammo = maxAmmo();
+      state.reloading = 0;
+      state.reloadTotal = 0;
+      state.readyTime = 0;
+      state.fireCooldown = 0;
+      state.scope = false;
+      state.charge = 0;
+      state.focus = 0;
+      state.focusTime = 0;
+      state.chargingManual = false;
+      state.devMode = false;
+      setScoped(false);
+      questMenu.classList.remove("hidden");
+      endPanel.classList.add("hidden");
+      renderQuestMenu();
+      renderUpgrades();
+      updateStats();
+      showToast("Stats reset");
     }
 
     function enterDevMode() {
@@ -1142,6 +1378,10 @@
     function setScoped(scoped) {
       if (scoped && currentWeapon().bow) {
         showToast("Bow has no scope");
+        return;
+      }
+      if (scoped && currentWeapon().buckshot) {
+        showToast(`${currentWeapon().name} has no scope`);
         return;
       }
       state.scope = scoped;
@@ -1192,9 +1432,10 @@
 
     function renderQuestMenu() {
       weaponGrid.innerHTML = weapons.map(weapon => `
-        <button class="weapon-card ${state.weaponId === weapon.id ? "selected" : ""}" data-weapon="${weapon.id}">
+        <button class="weapon-card ${state.weaponId === weapon.id ? "selected" : ""} ${save.unlockedWeapons[weapon.id] ? "owned" : ""}" data-weapon="${weapon.id}">
           <strong>${weapon.name}</strong>
           <span>${save.unlockedWeapons[weapon.id] ? weapon.short : `Buy: ${weapon.cost}c`}</span>
+          ${save.unlockedWeapons[weapon.id] ? `<em class="owned-tag">Owned</em>` : ""}
         </button>
       `).join("");
       weaponGrid.querySelectorAll("button").forEach(button => {
@@ -1226,7 +1467,7 @@
       });
 
       questGrid.innerHTML = quests.map(quest => `
-        <button class="quest-card" data-quest="${quest.id}">
+        <button class="quest-card ${save.unlockedQuests[quest.id] ? "owned" : ""}" data-quest="${quest.id}">
           ${iconMarkup(quest.icon)}
           <div>
             <div class="quest-name">${quest.name}</div>
@@ -1234,6 +1475,7 @@
               <span>${quest.target}: ${quest.count}</span>
               <span>${save.unlockedQuests[quest.id] ? `Reward: ${quest.reward}c` : `Unlock: ${quest.cost}c`}</span>
               <span>Time: ${quest.time}s</span>
+              ${save.unlockedQuests[quest.id] ? `<span class="owned-tag">Owned</span>` : ""}
             </div>
           </div>
         </button>
@@ -1272,12 +1514,14 @@
         const level = save.levels[item.id];
         const next = cost(item);
         const full = level >= item.max;
+        const owned = level > 0;
         return `
-          <button class="upgrade" data-upgrade="${item.id}" ${full || save.coins < next ? "disabled" : ""}>
+          <button class="upgrade ${owned ? "owned" : ""}" data-upgrade="${item.id}" ${full || save.coins < next ? "disabled" : ""}>
             ${smallIcon(item.icon)}
             <span>
               <strong>${item.name} ${level}/${item.max}</strong>
               <span>${full ? item.text(level) : `${item.text(level)} - ${next}c`}</span>
+              ${owned ? `<span class="owned-tag">Owned</span>` : ""}
             </span>
           </button>
         `;
@@ -1285,12 +1529,14 @@
       const itemButtons = items.map(item => {
         const count = save.items[item.id];
         const full = count >= item.max;
+        const owned = count > 0;
         return `
-          <button class="upgrade" data-item="${item.id}" ${full || save.coins < item.cost ? "disabled" : ""}>
+          <button class="upgrade ${owned ? "owned" : ""}" data-item="${item.id}" ${full || save.coins < item.cost ? "disabled" : ""}>
             ${smallIcon(item.id === "tonic" ? "reload" : item.id === "oil" ? "bolt" : "mag")}
             <span>
               <strong>${item.name}</strong>
               <span>${item.text(count)} - ${full ? "full" : `${item.cost}c`}</span>
+              ${owned ? `<span class="owned-tag">Owned</span>` : ""}
             </span>
           </button>
         `;
@@ -1397,6 +1643,8 @@
       state.chargingManual = false;
       state.rangeStep = quest.training ? 0 : -1;
       state.rangeTimer = 0;
+      state.rangeTipIndex = 0;
+      state.rangeTipTimer = 0;
       state.spawnTimer = 0;
       setScoped(false);
       questMenu.classList.add("hidden");
@@ -1430,7 +1678,9 @@
 
     function updateStats() {
       questStat.textContent = state.quest ? state.quest.name : "Camp";
-      coinStat.textContent = state.devMode ? "DEV" : save.coins;
+      const coinText = state.devMode ? "DEV" : save.coins;
+      coinStat.textContent = coinText;
+      menuCoinStat.textContent = coinText;
       healthStat.textContent = state.mode === "play" ? Math.ceil(state.health) : state.maxHealth;
       const healthPct = state.mode === "play" ? Math.max(0, Math.min(100, (state.health / state.maxHealth) * 100)) : 100;
       healthFill.style.width = `${healthPct}%`;
@@ -1447,7 +1697,54 @@
       scoreStat.textContent = state.quest ? `${state.kills}/${state.quest.count}` : "0";
       updateWeaponMeters();
       rangePanel.classList.toggle("hidden", state.mode !== "play" || !state.quest?.training);
+      updateRangePanel();
       updateTargetHealthBar();
+    }
+
+    function updateRangePanel() {
+      if (state.mode !== "play" || !state.quest?.training) {
+        rangeWeaponGuide.textContent = "";
+        rangeControls.innerHTML = "";
+        rangeTip.textContent = "";
+        return;
+      }
+      const weapon = currentWeapon();
+      const fireText = weapon.manualCharge ? "Hold left click to charge; release to fire." : "Left click to fire.";
+      const zoomText = weapon.bow || weapon.buckshot ? "Right click: no zoom on this weapon." : "Right click to zoom and build charge.";
+      const chargeText = weapon.manualCharge ? "This is your charge meter; hold left click to fill it." : "This is your charge meter; zoom to fill it.";
+      const focusText = weapon.focus ? "Q spends stored focus for timed zoom." : "Q only works on the Focus Rifle.";
+      const rows = [
+        ["Left Click", fireText],
+        ["Right Click", zoomText],
+        ["Charge Meter", chargeText],
+        ["R", "Reload; tapping during reload rushes it and can jam."],
+        ["Q", focusText],
+        ["H / Esc", "H uses a tonic. Esc returns to the quest board."]
+      ];
+      rangeWeaponGuide.textContent = weaponTrainingHint(weapon);
+      rangeControls.innerHTML = rows.map(([label, text]) => `<div class="range-control"><b>${label}</b>${text}</div>`).join("");
+      rangeTip.textContent = rangeTips[state.rangeTipIndex] || rangeTips[0];
+    }
+
+    function weaponTrainingHint(weapon) {
+      const hints = {
+        longshot: "Longshot Rifle: right click to scope, wait for charge, then aim for the head marker.",
+        rail: "Railspike Rifle: right click first. Line up multiple dummies before firing to use pierce.",
+        venom: "Venom Rifle: body shots poison targets, so tag tougher dummies early.",
+        focus: "Focus Rifle: kills build focus. Press Q to spend focus for a timed charged scope.",
+        draw: "Drawlock Rifle: hold left click to charge without zooming; release at full charge for headshots.",
+        bow: "Hawkeye Bow: hold left click to draw, then release. It cannot scope and reloads quickly.",
+        buckshot: "Buckshot Rifle: hold left click to charge, stay close enough to land several pellets, and use knockback.",
+        bargain: "Bargain Rifle: headshot kills stack charge speed. Keep the chain going.",
+        junker: "Junker Rifle: headshot kills add clip size, but reloads get slower as the clip grows.",
+        storm: "Storm Rifle: full-charge hits arc damage into nearby dummies.",
+        frost: "Frost Rifle: charged hits slow targets, which helps when they cycle back through the range.",
+        scatterglass: "Scatterglass Shotgun: hold left click, get close, then release a wide burst of crystal pellets.",
+        prism: "Prism Lance: full-charge hits split shards into nearby targets, so shoot clustered dummies.",
+        anchor: "Anchorline Rifle: charged hits drag dummies back toward your aim and slow their lane speed.",
+        echo: "Echochamber Rifle: full-charge hits pulse twice, making it strong against tough single targets."
+      };
+      return hints[weapon.id] || `${weapon.name}: use this drill to learn its charge timing, reload rhythm, and best hit zone.`;
     }
 
     function updateTargetHealthBar() {
@@ -1515,21 +1812,27 @@
       state.targets = [];
       state.spawnTimer = 999;
       if (state.rangeStep === 0) {
-        spawnRangeTarget(window.innerWidth * 0.54, window.innerHeight * 0.62, 0, 70, 1.05);
+        spawnRangeTarget(window.innerWidth * 0.42, window.innerHeight * 0.62, 0, 70, 1.05);
+        spawnRangeTarget(window.innerWidth * 0.58, window.innerHeight * 0.62, 0, 70, 1.05);
       } else if (state.rangeStep === 1) {
-        spawnRangeTarget(window.innerWidth * 0.35, window.innerHeight * 0.58, 45, 65, 0.9);
-        spawnRangeTarget(window.innerWidth * 0.68, window.innerHeight * 0.64, -55, 65, 0.9);
+        spawnRangeTarget(window.innerWidth * 0.28, window.innerHeight * 0.56, 45, 65, 0.9);
+        spawnRangeTarget(window.innerWidth * 0.52, window.innerHeight * 0.62, -35, 65, 0.92);
+        spawnRangeTarget(window.innerWidth * 0.74, window.innerHeight * 0.66, -55, 65, 0.9);
       } else if (state.rangeStep === 2) {
         spawnRangeTarget(-80, window.innerHeight * 0.58, 130, 75, 0.95);
         spawnRangeTarget(window.innerWidth + 80, window.innerHeight * 0.68, -150, 75, 0.95);
+        spawnRangeTarget(-220, window.innerHeight * 0.76, 165, 75, 0.88);
       } else if (state.rangeStep === 3) {
         spawnRangeTarget(window.innerWidth * 0.55, window.innerHeight * 0.62, 75, 190, 1.25);
+        spawnRangeTarget(window.innerWidth * 0.32, window.innerHeight * 0.72, 65, 110, 0.95);
+        spawnRangeTarget(window.innerWidth * 0.78, window.innerHeight * 0.58, -75, 110, 0.95);
       } else {
         endQuest(true);
       }
     }
 
     function spawnRangeTarget(x, y, vx, health, scale) {
+      const margin = 130 * scale;
       state.targets.push({
         id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
         x,
@@ -1543,7 +1846,9 @@
         bob: 0,
         facing: vx < 0 ? -1 : 1,
         hitFlash: 0,
-        dummy: true
+        dummy: true,
+        cycleMargin: margin,
+        cycleCount: 0
       });
     }
 
@@ -1649,6 +1954,30 @@
                   state.tracers.push({ x1: hit.target.x, y1: hit.target.y - 35 * hit.target.scale, x2: other.x, y2: other.y - 35 * other.scale, life: 0.18, color: weapon.color });
                 }
               });
+            }
+            if (weapon.prism && fullCharge && hit.target.health > 0) {
+              [...state.targets]
+                .filter(other => other !== hit.target)
+                .sort((a, b) => Math.hypot(a.x - hit.target.x, a.y - hit.target.y) - Math.hypot(b.x - hit.target.x, b.y - hit.target.y))
+                .slice(0, 3)
+                .forEach(other => {
+                  if (Math.hypot(other.x - hit.target.x, other.y - hit.target.y) < 260) {
+                    applyDamage(other, damage * 0.26, false, false);
+                    state.tracers.push({ x1: hit.target.x, y1: hit.target.y - 35 * hit.target.scale, x2: other.x, y2: other.y - 35 * other.scale, life: 0.24, color: weapon.color });
+                  }
+                });
+            }
+            if (weapon.anchor && state.charge > 0.55 && hit.target.health > 0) {
+              hit.target.x += (aim.x - hit.target.x) * (0.14 + state.charge * 0.12);
+              hit.target.vx *= 0.45;
+              hit.target.slow = Math.max(hit.target.slow || 0, 2.4);
+              state.tracers.push({ x1: aim.x, y1: aim.y, x2: hit.target.x, y2: hit.target.y - 35 * hit.target.scale, life: 0.28, color: weapon.color });
+              state.floating.push({ x: hit.target.x, y: hit.target.y - 78 * hit.target.scale, text: "Tethered", life: 0.8 });
+            }
+            if (weapon.echo && fullCharge && hit.target.health > 0) {
+              applyDamage(hit.target, damage * 0.42, false, false);
+              burst(hit.target.x, hit.target.y - 40 * hit.target.scale, weapon.color, 8);
+              state.floating.push({ x: hit.target.x, y: hit.target.y - 78 * hit.target.scale, text: "Echo", life: 0.8 });
             }
             state.score += headshot ? 45 : 15;
             burst(aim.x, aim.y, headshot ? "#f6df8f" : weapon.color, headshot ? 18 : 10);
@@ -1900,8 +2229,22 @@
               applyDamage(target, 5 + rifleValue("damage") * 0.05, false, false);
             }
           }
+          if (state.quest.training && target.dummy && target.vx !== 0) {
+            const margin = target.cycleMargin || 130;
+            if (target.vx > 0 && target.x > window.innerWidth + margin) {
+              target.x = -margin;
+              target.cycleCount = (target.cycleCount || 0) + 1;
+              state.floating.push({ x: window.innerWidth / 2, y: target.y - 60 * target.scale, text: "Target cycling back", life: 0.8 });
+            } else if (target.vx < 0 && target.x < -margin) {
+              target.x = window.innerWidth + margin;
+              target.cycleCount = (target.cycleCount || 0) + 1;
+              state.floating.push({ x: window.innerWidth / 2, y: target.y - 60 * target.scale, text: "Target cycling back", life: 0.8 });
+            }
+          }
         });
-        state.targets = state.targets.filter(target => target.x > -170 && target.x < window.innerWidth + 170);
+        if (!state.quest.training) {
+          state.targets = state.targets.filter(target => target.x > -170 && target.x < window.innerWidth + 170);
+        }
 
         if (state.reloading > 0) {
           state.reloading -= dt;
@@ -1918,6 +2261,13 @@
         if (state.quest.training && state.rangeTimer > 0) {
           state.rangeTimer -= dt;
           if (state.rangeTimer <= 0) setupRangeStep();
+        }
+        if (state.quest.training) {
+          state.rangeTipTimer += dt;
+          if (state.rangeTipTimer >= 7) {
+            state.rangeTipTimer = 0;
+            state.rangeTipIndex = (state.rangeTipIndex + 1) % rangeTips.length;
+          }
         }
 
         const weapon = currentWeapon();
@@ -2351,16 +2701,18 @@
         ctx.moveTo(-110, -31);
         ctx.lineTo(240, -31);
         ctx.stroke();
-      } else if (weapon.id === "buckshot") {
-        drawGunBase("#2c241c", "#7c5a38", "#d8aa74");
+      } else if (weapon.buckshot) {
+        const shotgunAccent = weapon.color;
+        const shotgunStock = weapon.id === "scatterglass" ? "#61405c" : "#7c5a38";
+        drawGunBase("#2c241c", shotgunStock, shotgunAccent);
         ctx.fillStyle = "#8f6a47";
         roundedRect(-94, -44, 328, 18, 7);
         ctx.fill();
-        ctx.fillStyle = "#d8aa74";
+        ctx.fillStyle = shotgunAccent;
         roundedRect(-76, -52, 132, 14, 5);
         ctx.fill();
-        ctx.fillStyle = "#f1cf9d";
-        for (let i = 0; i < 8; i += 1) {
+        ctx.fillStyle = weapon.id === "scatterglass" ? "#ffd5f3" : "#f1cf9d";
+        for (let i = 0; i < Math.min(10, weapon.pellets || 8); i += 1) {
           roundedRect(-86 + i * 22, -54, 12, 24, 4);
           ctx.fill();
         }
@@ -2373,7 +2725,7 @@
         ctx.moveTo(-122, -29);
         ctx.lineTo(262, -38);
         ctx.stroke();
-        ctx.strokeStyle = "#aa8253";
+        ctx.strokeStyle = shotgunAccent;
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.moveTo(38, 1);
@@ -2441,6 +2793,37 @@
           ctx.lineTo(-52 + i * 30, -28);
           ctx.closePath();
           ctx.fill();
+        }
+      } else if (weapon.id === "prism") {
+        drawGunBase("#24182b", "#5b3566", "#f7a7ff");
+        ctx.strokeStyle = "#f7a7ff";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 3; i += 1) {
+          ctx.beginPath();
+          ctx.moveTo(-34 + i * 36, -50);
+          ctx.lineTo(-12 + i * 36, -18);
+          ctx.lineTo(-56 + i * 36, -18);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      } else if (weapon.id === "anchor") {
+        drawGunBase("#172622", "#35564f", "#9fd0c3");
+        ctx.strokeStyle = "#9fd0c3";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-64, -46);
+        ctx.quadraticCurveTo(18, -74, 100, -44);
+        ctx.moveTo(-20, -18);
+        ctx.lineTo(80, 12);
+        ctx.stroke();
+      } else if (weapon.id === "echo") {
+        drawGunBase("#202515", "#4f6126", "#d7f06f");
+        ctx.strokeStyle = "#d7f06f";
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 3; i += 1) {
+          ctx.beginPath();
+          ctx.arc(28, -26, 14 + i * 12, -0.2, Math.PI * 1.25);
+          ctx.stroke();
         }
       } else if (weapon.id === "draw") {
         drawGunBase("#2d2118", "#8a5f37", "#f0a35c");
@@ -2749,6 +3132,7 @@
       }
       if (event.key.toLowerCase() === "r") reload();
       if (event.key.toLowerCase() === "q") activateFocus();
+      if (event.key.toLowerCase() === "l") resetAllStats();
       if (event.key.toLowerCase() === "h") {
         const tonic = items.find(item => item.id === "tonic");
         if (tonic.use()) {
