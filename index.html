@@ -1125,7 +1125,8 @@
         head: "#c7a28a",
         speed: 1.12,
         health: 185,
-        icon: "outlaw"
+        icon: "outlaw",
+        achievementOnly: true
       }
     ];
 
@@ -1390,6 +1391,18 @@
         chain: true,
         frost: true,
         achievementOnly: true
+      },
+      {
+        id: "medalmark",
+        name: "Medalmark Rifle",
+        short: "Achievement weapon. A decorated marksman rifle with clean charge speed.",
+        pros: ["Exclusive achievement unlock", "Strong charge timing", "Reliable headshot rifle"],
+        cons: ["Cannot be bought", "No crowd control", "Needs accuracy"],
+        cost: 0,
+        color: "#f2c94c",
+        damage: 0.94,
+        chargeRate: 0.4,
+        achievementOnly: true
       }
     ];
 
@@ -1430,6 +1443,37 @@
         text: "Complete the firing range.",
         reward: 60,
         check: () => save.completedQuests.range
+      },
+      {
+        id: "bullseye_bank",
+        name: "Bullseye Bank",
+        text: "Earn 8 headshot kills across quests.",
+        reward: 100,
+        upgrade: "damage",
+        check: () => save.stats.headshots >= 8
+      },
+      {
+        id: "packed_bag",
+        name: "Packed Bag",
+        text: "Own 5 tonics at once.",
+        reward: 140,
+        check: () => save.items.tonic >= 5
+      },
+      {
+        id: "night_ticket",
+        name: "Night Ticket",
+        text: "Beat Gold Baron to unlock Night Train Raid.",
+        reward: 120,
+        quest: "nighttrain",
+        check: () => save.completedQuests.goldbaron
+      },
+      {
+        id: "trophy_room",
+        name: "Trophy Room",
+        text: "Complete 4 other achievements.",
+        reward: 220,
+        weapon: "medalmark",
+        check: () => achievements.filter(entry => entry.id !== "trophy_room" && save.achievements[entry.id]).length >= 4
       }
     ];
 
@@ -1545,6 +1589,8 @@
     save.completedQuests = save.completedQuests || {};
     save.achievements = save.achievements || {};
     save.stats = save.stats || { fastQuest: false };
+    save.stats.fastQuest = !!save.stats.fastQuest;
+    save.stats.headshots = Number(save.stats.headshots) || 0;
     items.forEach(item => {
       save.items[item.id] = Number(save.items[item.id]) || 0;
     });
@@ -1562,7 +1608,7 @@
         unlockedQuests: { deer: true, boar: true, outlaw: true },
         completedQuests: {},
         achievements: {},
-        stats: { fastQuest: false },
+        stats: { fastQuest: false, headshots: 0 },
         items: { tonic: 0, oil: 0, vest: 0 }
       };
     }
@@ -1746,7 +1792,7 @@
             <div class="quest-name">${save.completedQuests[quest.id] ? "✓ " : ""}${quest.name}</div>
             <div class="quest-meta">
               <span>${quest.target}: ${quest.count}</span>
-              <span>${save.unlockedQuests[quest.id] ? `Reward: ${quest.reward}c` : `Unlock: ${quest.cost}c`}</span>
+              <span>${save.unlockedQuests[quest.id] ? `Reward: ${quest.reward}c` : quest.achievementOnly ? "Achievement reward" : `Unlock: ${quest.cost}c`}</span>
               <span>Time: ${quest.time}s</span>
               ${save.completedQuests[quest.id] ? `<span class="owned-tag">Complete</span>` : ""}
               ${save.unlockedQuests[quest.id] ? `<span class="owned-tag">Owned</span>` : ""}
@@ -1758,6 +1804,10 @@
         button.addEventListener("click", () => {
           const quest = quests.find(entry => entry.id === button.dataset.quest);
           if (!save.unlockedQuests[quest.id]) {
+            if (quest.achievementOnly) {
+              showToast("Achievement reward");
+              return;
+            }
             if (save.coins < quest.cost) {
               showToast("Need more coins");
               return;
@@ -1781,11 +1831,18 @@
       achievementGrid.innerHTML = achievements.map(achievement => {
         const complete = !!save.achievements[achievement.id];
         const weapon = achievement.weapon ? weapons.find(entry => entry.id === achievement.weapon) : null;
+        const quest = achievement.quest ? quests.find(entry => entry.id === achievement.quest) : null;
+        const upgrade = achievement.upgrade ? upgrades.find(entry => entry.id === achievement.upgrade) : null;
+        const extras = [
+          weapon ? weapon.name : "",
+          quest ? quest.name : "",
+          upgrade ? `Free ${upgrade.name} upgrade` : ""
+        ].filter(Boolean).join(" + ");
         return `
           <button class="achievement-card ${complete ? "complete" : ""}" disabled>
             <strong>${complete ? "✓ " : ""}${achievement.name}</strong>
             <span>${achievement.text}</span>
-            <span>Reward: ${achievement.reward}c${weapon ? ` + ${weapon.name}` : ""}</span>
+            <span>Reward: ${achievement.reward}c${extras ? ` + ${extras}` : ""}</span>
             <em class="owned-tag">${complete ? "Claimed" : "Locked"}</em>
           </button>
         `;
@@ -1799,6 +1856,11 @@
         save.achievements[achievement.id] = true;
         save.coins += achievement.reward;
         if (achievement.weapon) save.unlockedWeapons[achievement.weapon] = true;
+        if (achievement.quest) save.unlockedQuests[achievement.quest] = true;
+        if (achievement.upgrade) {
+          const upgrade = upgrades.find(entry => entry.id === achievement.upgrade);
+          if (upgrade) save.levels[upgrade.id] = Math.min(upgrade.max, save.levels[upgrade.id] + 1);
+        }
         awarded = true;
         showToast(`Achievement: ${achievement.name}`);
       });
@@ -1914,7 +1976,8 @@
       const weapon = currentWeapon();
       const bargainBoost = weapon.bargain ? Math.min(2, 1 + state.bargainStacks * 0.25) : 1;
       const focusBoost = weapon.focus && state.focusTime > 0 ? 2.7 : 1;
-      return weapon.chargeRate * bargainBoost * focusBoost;
+      const sundialBoost = weapon.id === "sundial" && state.quest ? 1 + Math.max(0, state.timeLeft / state.quest.time) * 0.45 : 1;
+      return weapon.chargeRate * bargainBoost * focusBoost * sundialBoost;
     }
 
     function fireDelay() {
@@ -2620,6 +2683,7 @@
         return;
       }
       const weapon = currentWeapon();
+      if (!state.quest.training && headshot) save.stats.headshots += 1;
       if (weapon.focus) {
         if (state.focusTime > 0) {
           state.focusTime = Math.min(16, state.focusTime + 3.5);
@@ -3288,6 +3352,9 @@
           ctx.arc(28, -26, 14 + i * 12, -0.2, Math.PI * 1.25);
           ctx.stroke();
         }
+      } else if (weapon.achievementOnly) {
+        drawGunBase("#1b1b19", "#4a3523", weapon.color);
+        drawTrophyBadge(weapon.color);
       } else if (weapon.id === "draw") {
         drawGunBase("#2d2118", "#8a5f37", "#f0a35c");
         ctx.strokeStyle = "#f0a35c";
@@ -3299,6 +3366,26 @@
       } else {
         drawGunBase("#1b1b19", "#4a3523", "#8da3ad");
       }
+      ctx.restore();
+    }
+
+    function drawTrophyBadge(accent) {
+      ctx.save();
+      ctx.translate(54, -56);
+      ctx.fillStyle = accent;
+      ctx.strokeStyle = "#f8e8a8";
+      ctx.lineWidth = 2;
+      roundedRect(-13, -8, 26, 20, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-15, 0, 8, Math.PI * 1.5, Math.PI * 0.5, true);
+      ctx.arc(15, 0, 8, Math.PI * 0.5, Math.PI * 1.5, true);
+      ctx.stroke();
+      ctx.fillStyle = "#4a3523";
+      ctx.fillRect(-4, 12, 8, 10);
+      roundedRect(-13, 21, 26, 6, 3);
+      ctx.fill();
       ctx.restore();
     }
 
