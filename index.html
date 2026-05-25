@@ -884,19 +884,19 @@
         cons: ["No special crowd control", "Still needs scoped charge for best damage"],
         cost: 0,
         color: "#e2b957",
-        damage: 1,
-        chargeRate: 0.42
+        damage: 1.12,
+        chargeRate: 0.48
       },
       {
         id: "rail",
         name: "Railspike Rifle",
         short: "Pierces enemies. Full charge boosts pierce damage.",
         pros: ["Pierces up to three targets", "Visible tracer rounds", "Good against lined-up enemies"],
-        cons: ["Must be scoped to fire", "Low raw damage after nerfs", "Weak follow-through damage"],
+        cons: ["Must be scoped to fire", "Lower raw damage than single-target rifles", "Weak follow-through damage"],
         cost: 130,
         color: "#8fd3ff",
-        damage: 0.48,
-        chargeRate: 0.22,
+        damage: 0.62,
+        chargeRate: 0.29,
         pierce: true
       },
       {
@@ -929,11 +929,11 @@
         name: "Drawlock Rifle",
         short: "Hold fire to charge unscoped. Headshots require full charge.",
         pros: ["Can charge without scoping", "Good for flexible aiming", "Full-charge headshots still matter"],
-        cons: ["Heavily nerfed damage", "Slow charge", "No headshots unless fully charged"],
+        cons: ["Lower damage than standard rifles", "Needs manual charge timing", "No headshots unless fully charged"],
         cost: 120,
         color: "#f0a35c",
-        damage: 0.44,
-        chargeRate: 0.3,
+        damage: 0.6,
+        chargeRate: 0.38,
         manualCharge: true
       },
       {
@@ -944,8 +944,8 @@
         cons: ["One arrow loaded", "Cannot scope", "Lower damage than rifles"],
         cost: 110,
         color: "#d8e0d2",
-        damage: 0.5,
-        chargeRate: 0.42,
+        damage: 0.68,
+        chargeRate: 0.5,
         manualCharge: true,
         bow: true
       },
@@ -957,8 +957,8 @@
         cons: ["Starts very slow", "Lower damage", "Stacks require headshot kills"],
         cost: 170,
         color: "#f6cf6f",
-        damage: 0.52,
-        chargeRate: 0.18,
+        damage: 0.66,
+        chargeRate: 0.24,
         bargain: true
       },
       {
@@ -969,11 +969,11 @@
         cons: ["High jam risk", "Reload gets slower with kills", "Starts with small clip"],
         cost: 210,
         color: "#b5c0aa",
-        damage: 0.58,
-        chargeRate: 0.25,
-        baseClip: 2,
+        damage: 0.72,
+        chargeRate: 0.31,
+        baseClip: 3,
         reloadPenalty: true,
-        jamRisk: 0.42
+        jamRisk: 0.3
       },
       {
         id: "storm",
@@ -983,8 +983,8 @@
         cons: ["Chain damage is modest", "Needs full charge", "Lower base damage"],
         cost: 230,
         color: "#72e0ff",
-        damage: 0.5,
-        chargeRate: 0.26,
+        damage: 0.65,
+        chargeRate: 0.32,
         chain: true
       },
       {
@@ -995,8 +995,8 @@
         cons: ["Slow effect is short", "Lower damage", "Needs charged hits"],
         cost: 200,
         color: "#aee7ff",
-        damage: 0.56,
-        chargeRate: 0.24,
+        damage: 0.7,
+        chargeRate: 0.31,
         frost: true
       }
     ];
@@ -1177,7 +1177,7 @@
       weaponGrid.innerHTML = weapons.map(weapon => `
         <button class="weapon-card ${state.weaponId === weapon.id ? "selected" : ""}" data-weapon="${weapon.id}">
           <strong>${weapon.name}</strong>
-          <span>${save.unlockedWeapons[weapon.id] ? weapon.short : `Unlock: ${weapon.cost}c`}</span>
+          <span>${save.unlockedWeapons[weapon.id] ? weapon.short : `Buy: ${weapon.cost}c`}</span>
         </button>
       `).join("");
       weaponGrid.querySelectorAll("button").forEach(button => {
@@ -1185,7 +1185,7 @@
           event.preventDefault();
           const weapon = weapons.find(entry => entry.id === button.dataset.weapon);
           if (!save.unlockedWeapons[weapon.id]) {
-            showToast("Unlock it first");
+            showToast("Buy it first");
             return;
           }
           showWeaponDetails(weapon);
@@ -1200,7 +1200,7 @@
             save.coins -= weapon.cost;
             save.unlockedWeapons[weapon.id] = true;
             persist();
-            showToast(`${weapon.name} unlocked`);
+            showToast(`${weapon.name} bought`);
           }
           state.weaponId = weapon.id;
           renderQuestMenu();
@@ -2593,7 +2593,7 @@
         event.preventDefault();
         const weapon = weapons.find(entry => entry.id === weaponButton.dataset.weapon);
         if (!save.unlockedWeapons[weapon.id]) {
-          showToast("Unlock it first");
+          showToast("Buy it first");
           return;
         }
         showWeaponDetails(weapon);
