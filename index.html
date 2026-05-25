@@ -1012,6 +1012,21 @@
         training: true
       },
       {
+        id: "endless",
+        name: "Endless Stampede",
+        target: "Mixed targets",
+        count: 0,
+        time: 10,
+        reward: 0,
+        cost: 0,
+        color: "#6f5532",
+        head: "#d3a17d",
+        speed: 1,
+        health: 125,
+        icon: "outlaw",
+        endless: true
+      },
+      {
         id: "deer",
         name: "Whitetail Run",
         target: "Deer",
@@ -1127,6 +1142,38 @@
         health: 185,
         icon: "outlaw",
         achievementOnly: true
+      },
+      {
+        id: "dusttown",
+        name: "Dust Town Duel",
+        target: "Bandits",
+        count: 16,
+        time: 70,
+        reward: 118,
+        cost: 420,
+        aggressive: true,
+        color: "#6c4935",
+        head: "#d7a47f",
+        speed: 1.24,
+        health: 215,
+        icon: "outlaw",
+        theme: "town"
+      },
+      {
+        id: "blackwake",
+        name: "Blackwake Boarding",
+        target: "Pirates",
+        count: 14,
+        time: 90,
+        reward: 110,
+        cost: 520,
+        aggressive: true,
+        color: "#283f55",
+        head: "#c79573",
+        speed: 0.98,
+        health: 190,
+        icon: "pirate",
+        theme: "pirate"
       }
     ];
 
@@ -1474,6 +1521,28 @@
         reward: 220,
         weapon: "medalmark",
         check: () => achievements.filter(entry => entry.id !== "trophy_room" && save.achievements[entry.id]).length >= 4
+      },
+      {
+        id: "endless_ten",
+        name: "Ten Target Run",
+        text: "Get 10 kills in Endless Stampede.",
+        reward: 150,
+        check: () => save.stats.bestEndlessKills >= 10
+      },
+      {
+        id: "endless_minute",
+        name: "One Long Stand",
+        text: "Survive 60 seconds in Endless Stampede.",
+        reward: 220,
+        upgrade: "reload",
+        check: () => save.stats.bestEndlessTime >= 60
+      },
+      {
+        id: "endless_twentyfive",
+        name: "Stampede Breaker",
+        text: "Get 25 kills in Endless Stampede.",
+        reward: 300,
+        check: () => save.stats.bestEndlessKills >= 25
       }
     ];
 
@@ -1536,7 +1605,17 @@
       "Tip 22: Upgrading damage improves every weapon, including pellet weapons.",
       "Tip 23: Scope upgrades increase zoom strength for rifles that can scope.",
       "Tip 24: Larger magazines reduce reload pressure during multi-target drills.",
-      "Tip 25: If a weapon feels slow, upgrade reload speed or pick cleaner shots."
+      "Tip 25: If a weapon feels slow, upgrade reload speed or pick cleaner shots.",
+      "Tip 26: Endless mode resets its 10 second clock on every kill.",
+      "Tip 27: In Endless, reload right after a kill if your timer is fresh.",
+      "Tip 28: Fast Endless targets are not always worth chasing if your ammo is low.",
+      "Tip 29: A charged body shot can be better than waiting too long for a headshot.",
+      "Tip 30: Achievement weapons are testable in dev mode.",
+      "Tip 31: Scatter weapons work best when targets overlap in the same lane.",
+      "Tip 32: Frost control is strongest against targets crossing back through the range.",
+      "Tip 33: If you keep jamming, stop rushing reloads and buy gun oil.",
+      "Tip 34: Endless best time rewards survival, not just raw kills.",
+      "Tip 35: Keep your mouse near the lane with the most active targets."
     ];
     const state = {
       mode: "menu",
@@ -1577,6 +1656,7 @@
       rangeTipTimer: 0,
       trainingPaused: false,
       tutorialStep: 0,
+      endlessRunTime: 0,
       sway: 0,
       spawnTimer: 0
     };
@@ -1591,6 +1671,8 @@
     save.stats = save.stats || { fastQuest: false };
     save.stats.fastQuest = !!save.stats.fastQuest;
     save.stats.headshots = Number(save.stats.headshots) || 0;
+    save.stats.bestEndlessKills = Number(save.stats.bestEndlessKills) || 0;
+    save.stats.bestEndlessTime = Number(save.stats.bestEndlessTime) || 0;
     items.forEach(item => {
       save.items[item.id] = Number(save.items[item.id]) || 0;
     });
@@ -1608,7 +1690,7 @@
         unlockedQuests: { deer: true, boar: true, outlaw: true },
         completedQuests: {},
         achievements: {},
-        stats: { fastQuest: false, headshots: 0 },
+        stats: { fastQuest: false, headshots: 0, bestEndlessKills: 0, bestEndlessTime: 0 },
         items: { tonic: 0, oil: 0, vest: 0 }
       };
     }
@@ -1681,6 +1763,9 @@
       weapons.filter(weapon => weapon.achievementOnly).forEach(weapon => {
         save.unlockedWeapons[weapon.id] = true;
       });
+      quests.filter(quest => quest.achievementOnly).forEach(quest => {
+        save.unlockedQuests[quest.id] = true;
+      });
       state.health = state.maxHealth;
       persist();
       renderQuestMenu();
@@ -1726,6 +1811,9 @@
       }
       if (type === "outlaw") {
         return `<svg class="quest-icon" viewBox="0 0 80 56" aria-hidden="true"><path ${common} d="M26 50V32c0-10 7-17 14-17s14 7 14 17v18"/><path ${common} d="M22 20h36M29 16l5-9h12l5 9"/><path ${common} d="M32 34h16M34 26h.1M46 26h.1"/><path ${common} d="M18 50h44"/></svg>`;
+      }
+      if (type === "pirate") {
+        return `<svg class="quest-icon" viewBox="0 0 80 56" aria-hidden="true"><path ${common} d="M14 39c12 8 40 8 52 0l-8 10H22l-8-10Z"/><path ${common} d="M40 8v30M40 12l18 10-18 8"/><path ${common} d="M28 30h24M31 38c0-7 4-12 9-12s9 5 9 12"/><path ${common} d="M34 38h.1M46 38h.1"/></svg>`;
       }
       if (type === "range") {
         return `<svg class="quest-icon" viewBox="0 0 80 56" aria-hidden="true"><path ${common} d="M40 8v40M22 48h36M28 18h24v22H28z"/><path ${common} d="M40 24v10M35 29h10"/><circle ${common} cx="40" cy="29" r="15"/></svg>`;
@@ -2019,6 +2107,7 @@
       state.rangeTipTimer = 0;
       state.trainingPaused = false;
       state.tutorialStep = 0;
+      state.endlessRunTime = 0;
       state.spawnTimer = 0;
       setScoped(false);
       questMenu.classList.add("hidden");
@@ -2038,13 +2127,21 @@
       hideTutorial();
       const bonus = state.quest.training ? 0 : (won ? state.quest.reward + Math.round(state.timeLeft * 0.5) : Math.floor(state.kills * 8));
       save.coins += bonus;
+      if (state.quest.endless) {
+        save.stats.bestEndlessKills = Math.max(save.stats.bestEndlessKills, state.kills);
+        save.stats.bestEndlessTime = Math.max(save.stats.bestEndlessTime, state.endlessRunTime);
+      }
       if (won) {
         save.completedQuests[state.quest.id] = true;
         if (!state.quest.training && state.timeLeft > 30) save.stats.fastQuest = true;
       }
       persist();
-      endTitle.textContent = state.quest.training ? "Training Complete" : (won ? "Quest Complete" : "Quest Failed");
-      endText.textContent = state.quest.training ? "Firing range drills finished. No payout." : `${state.kills}/${state.quest.count} ${state.quest.target.toLowerCase()} claimed. Payout: ${bonus} coins.`;
+      endTitle.textContent = state.quest.training ? "Training Complete" : state.quest.endless ? "Endless Run Complete" : (won ? "Quest Complete" : "Quest Failed");
+      endText.textContent = state.quest.training
+        ? "Firing range drills finished. No payout."
+        : state.quest.endless
+          ? `${state.kills} kills in ${state.endlessRunTime.toFixed(1)}s. Best: ${save.stats.bestEndlessKills} kills / ${save.stats.bestEndlessTime.toFixed(1)}s.`
+          : `${state.kills}/${state.quest.count} ${state.quest.target.toLowerCase()} claimed. Payout: ${bonus} coins.`;
       endPanel.classList.remove("hidden");
       checkAchievements();
       updateStats();
@@ -2205,8 +2302,12 @@
       damageFlash.classList.toggle("show", state.damageFlash > 0);
       chargeStat.textContent = `${Math.floor(state.charge * 100)}%`;
       focusStat.textContent = currentWeapon().focus ? `${Math.floor(state.focus)}%` : currentWeapon().name;
-      timeStat.textContent = `${Math.floor(Math.max(0, state.timeLeft) / 60)}:${String(Math.ceil(Math.max(0, state.timeLeft) % 60)).padStart(2, "0")}`;
-      scoreStat.textContent = state.quest ? `${state.kills}/${state.quest.count}` : "0";
+      timeStat.textContent = state.quest?.endless
+        ? `${Math.max(0, state.timeLeft).toFixed(1)}s`
+        : `${Math.floor(Math.max(0, state.timeLeft) / 60)}:${String(Math.ceil(Math.max(0, state.timeLeft) % 60)).padStart(2, "0")}`;
+      scoreStat.textContent = state.quest?.endless
+        ? `${state.kills} | Best ${save.stats.bestEndlessKills}`
+        : state.quest ? `${state.kills}/${state.quest.count}` : "0";
       updateWeaponMeters();
       rangePanel.classList.toggle("hidden", state.mode !== "play" || !state.quest?.training);
       updateRangePanel();
@@ -2368,10 +2469,35 @@
       if (!state.quest || state.targets.length >= 8) return;
       const side = Math.random() > 0.5 ? 1 : -1;
       const lane = 0.48 + Math.random() * 0.27;
-      const scale = 0.72 + Math.random() * 0.55;
+      const variant = state.quest.endless
+        ? [
+          { kind: "animal", color: "#8a6b44", head: "#d2b184", health: 85, speed: 1.25, scale: 0.72 },
+          { kind: "animal", color: "#5f422f", head: "#c48f68", health: 145, speed: 0.94, scale: 1.04 },
+          { kind: "outlaw", color: "#34384f", head: "#c7a28a", health: 170, speed: 1.08, scale: 0.92 },
+          { kind: "outlaw", color: "#6f5532", head: "#d3a17d", health: 220, speed: 0.82, scale: 1.08 }
+        ][Math.floor(Math.random() * 4)]
+        : null;
+      const scale = variant ? variant.scale + Math.random() * 0.24 : 0.72 + Math.random() * 0.55;
       const width = 82 * scale;
       const x = side > 0 ? window.innerWidth + width : -width;
-      const speed = side * -(state.quest.speed + Math.random() * 0.38) * (50 + lane * 50);
+      const speedBase = variant ? variant.speed : state.quest.speed;
+      const speed = side * -(speedBase + Math.random() * 0.38) * (50 + lane * 50);
+      const outfit = state.quest.theme === "town"
+        ? [
+          { coat: "#6c4935", hat: "#2b1d16", shirt: "#c7a36a", gun: "#2b2b2b", gunType: "revolver" },
+          { coat: "#33465c", hat: "#4b2f1d", shirt: "#d0c2a0", gun: "#3a3127", gunType: "rifle" },
+          { coat: "#5a2f2f", hat: "#1f1a17", shirt: "#b98958", gun: "#25272a", gunType: "shotgun" },
+          { coat: "#4d5a34", hat: "#6b4a2e", shirt: "#d8bd7f", gun: "#343434", gunType: "revolver" },
+          { coat: "#3b3330", hat: "#7a5738", shirt: "#bfc0aa", gun: "#1c1c1c", gunType: "rifle" }
+        ][Math.floor(Math.random() * 5)]
+        : state.quest.theme === "pirate"
+          ? [
+            { coat: "#283f55", hat: "#211812", shirt: "#d8c091", gun: "#2b2b2b", gunType: "flintlock" },
+            { coat: "#5d2f35", hat: "#161616", shirt: "#c9b078", gun: "#35302a", gunType: "sword" },
+            { coat: "#2f5547", hat: "#4b2f1d", shirt: "#d7c8a4", gun: "#242424", gunType: "flintlock" },
+            { coat: "#4b3b62", hat: "#1d1a17", shirt: "#c79573", gun: "#303030", gunType: "sword" }
+          ][Math.floor(Math.random() * 4)]
+        : null;
       state.targets.push({
         id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()),
         x,
@@ -2380,12 +2506,16 @@
         lane,
         scale,
         width,
-        health: state.quest.health,
-        maxHealth: state.quest.health,
+        health: variant ? variant.health : state.quest.health,
+        maxHealth: variant ? variant.health : state.quest.health,
         bob: Math.random() * Math.PI * 2,
         facing: side > 0 ? -1 : 1,
         alive: true,
         hitFlash: 0,
+        kind: variant?.kind || (state.quest.theme === "pirate" ? "pirate" : state.quest.icon === "outlaw" ? "outlaw" : "animal"),
+        color: variant?.color,
+        head: variant?.head,
+        outfit
       });
     }
 
@@ -2588,7 +2718,7 @@
         h: 42 * s
       };
       let head;
-      if (state.quest.icon === "outlaw") {
+      if ((target.kind || state.quest.icon) === "outlaw" || target.kind === "pirate") {
         head = { x: target.x - 13 * s, y: target.y - 67 * s, w: 26 * s, h: 28 * s };
         body.y = target.y - 38 * s;
         body.h = 62 * s;
@@ -2672,6 +2802,7 @@
     function killTarget(target, headshot) {
       state.targets = state.targets.filter(entry => entry !== target);
       state.kills += 1;
+      if (state.quest.endless) state.timeLeft = 10;
       if (state.quest.training) {
         state.score += headshot ? 40 : 15;
         state.floating.push({ x: target.x, y: target.y - 60 * target.scale, text: headshot ? "Clean hit" : "Hit", life: 0.9 });
@@ -2706,7 +2837,7 @@
       state.floating.push({ x: target.x, y: target.y - 50 * target.scale, text: `+${coins}c`, life: 1 });
       updateStats();
       renderUpgrades();
-      if (state.kills >= state.quest.count) {
+      if (!state.quest.endless && state.kills >= state.quest.count) {
         endQuest(true);
       }
     }
@@ -2735,10 +2866,11 @@
       }
       if (state.mode === "play") {
         state.timeLeft -= dt;
+        if (state.quest.endless) state.endlessRunTime += dt;
         state.spawnTimer -= dt;
         if (!state.quest.training && state.spawnTimer <= 0) {
           spawnTarget();
-          state.spawnTimer = 0.7 + Math.random() * 1;
+          state.spawnTimer = state.quest.endless ? Math.max(0.22, 0.72 - state.kills * 0.012) + Math.random() * 0.45 : 0.7 + Math.random() * 1;
         }
         if (state.timeLeft <= 0) endQuest(false);
 
@@ -2784,7 +2916,7 @@
             showToast("Ready to fire");
           }
         }
-        if (!state.quest.training && state.targets.length < 3) spawnWave(1);
+        if (!state.quest.training && state.targets.length < (state.quest.endless ? 6 : 3)) spawnWave(1);
         if (state.quest.training && state.rangeTimer > 0) {
           state.rangeTimer -= dt;
           if (state.rangeTimer <= 0) setupRangeStep();
@@ -2838,6 +2970,42 @@
     function drawBackground() {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      if (state.quest?.id === "range") {
+        drawRangeBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "endless") {
+        drawEndlessBackground(w, h);
+        return;
+      }
+      if (state.quest?.theme === "town") {
+        drawTownBackground(w, h);
+        return;
+      }
+      if (state.quest?.theme === "pirate") {
+        drawPirateBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "boar") {
+        drawMarshBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "deer") {
+        drawMeadowBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "trainrobber" || state.quest?.id === "nighttrain") {
+        drawRailBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "canyonace") {
+        drawCanyonBackground(w, h);
+        return;
+      }
+      if (state.quest?.id === "blackhat" || state.quest?.id === "goldbaron") {
+        drawHideoutBackground(w, h);
+        return;
+      }
       const sky = ctx.createLinearGradient(0, 0, 0, h);
       sky.addColorStop(0, "#6f8fa1");
       sky.addColorStop(0.42, "#c2b184");
@@ -2871,6 +3039,210 @@
         ctx.lineTo(w, y + Math.sin(i) * 4);
         ctx.stroke();
       }
+    }
+
+    function drawRangeBackground(w, h) {
+      ctx.fillStyle = "#66756d";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#b79763";
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+      ctx.fillStyle = "#453421";
+      ctx.fillRect(0, h * 0.5, w, 18);
+      for (let x = 30; x < w; x += 120) {
+        ctx.fillStyle = "#6d4d2f";
+        ctx.fillRect(x, h * 0.46, 10, h * 0.18);
+        ctx.fillRect(x - 24, h * 0.5, 58, 8);
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      for (let x = 0; x < w; x += 80) ctx.fillRect(x, h * 0.68, 50, 3);
+    }
+
+    function drawEndlessBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#38424c");
+      sky.addColorStop(0.45, "#856447");
+      sky.addColorStop(1, "#181f1d");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawSun(w * 0.18, h * 0.22, Math.min(w, h) * 0.06);
+      drawHills("#44392f", h * 0.5, 0.45);
+      drawHills("#2b332d", h * 0.6, 0.72);
+      ctx.fillStyle = "#211f1c";
+      ctx.fillRect(0, h * 0.64, w, h * 0.36);
+      ctx.strokeStyle = "rgba(240, 210, 130, 0.14)";
+      for (let i = 0; i < 16; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(0, h * (0.68 + i * 0.018));
+        ctx.lineTo(w, h * (0.68 + i * 0.018) + Math.sin(i + state.sway) * 8);
+        ctx.stroke();
+      }
+    }
+
+    function drawMeadowBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#82a9bd");
+      sky.addColorStop(0.5, "#cfc887");
+      sky.addColorStop(1, "#285038");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawSun(w * 0.72, h * 0.16, Math.min(w, h) * 0.075);
+      drawHills("#6d8a59", h * 0.48, 0.2);
+      drawHills("#3c6a47", h * 0.58, 0.4);
+      ctx.fillStyle = "#284d32";
+      ctx.fillRect(0, h * 0.66, w, h * 0.34);
+      ctx.fillStyle = "rgba(237, 217, 129, 0.45)";
+      for (let x = 0; x < w; x += 46) ctx.fillRect(x, h * 0.66 + Math.sin(x) * 10, 4, 34);
+    }
+
+    function drawMarshBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#6f8380");
+      sky.addColorStop(0.55, "#8f855e");
+      sky.addColorStop(1, "#1e352d");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawHills("#435445", h * 0.5, 0.52);
+      ctx.fillStyle = "#263a2d";
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      ctx.fillStyle = "rgba(68, 96, 80, 0.8)";
+      for (let x = -20; x < w; x += 70) {
+        ctx.fillRect(x, h * 0.59, 10, 80);
+        ctx.fillRect(x - 16, h * 0.61, 42, 8);
+      }
+      ctx.fillStyle = "rgba(160, 140, 88, 0.28)";
+      for (let x = 0; x < w; x += 120) ctx.fillRect(x, h * 0.76 + Math.sin(x) * 12, 80, 5);
+    }
+
+    function drawRailBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, state.quest?.id === "nighttrain" ? "#202638" : "#778fa3");
+      sky.addColorStop(0.5, state.quest?.id === "nighttrain" ? "#4b3b46" : "#c2a674");
+      sky.addColorStop(1, "#262321");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawHills("#4d4035", h * 0.52, 0.35);
+      ctx.fillStyle = "#3d2e23";
+      ctx.fillRect(0, h * 0.64, w, h * 0.36);
+      ctx.strokeStyle = "#2b2119";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.82);
+      ctx.lineTo(w, h * 0.68);
+      ctx.moveTo(0, h * 0.9);
+      ctx.lineTo(w, h * 0.76);
+      ctx.stroke();
+      ctx.strokeStyle = "#7b5b3b";
+      ctx.lineWidth = 4;
+      for (let x = -40; x < w; x += 80) {
+        ctx.beginPath();
+        ctx.moveTo(x, h * 0.91);
+        ctx.lineTo(x + 80, h * 0.75);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#1b1a18";
+      ctx.fillRect(w * 0.08, h * 0.5, w * 0.28, h * 0.11);
+      ctx.fillRect(w * 0.36, h * 0.53, w * 0.18, h * 0.08);
+    }
+
+    function drawCanyonBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#8ba7b8");
+      sky.addColorStop(0.5, "#d7a66a");
+      sky.addColorStop(1, "#5b2f24");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#9a5639";
+      ctx.fillRect(0, h * 0.44, w * 0.2, h * 0.56);
+      ctx.fillRect(w * 0.78, h * 0.38, w * 0.22, h * 0.62);
+      ctx.fillStyle = "#6d382b";
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      ctx.fillStyle = "rgba(255, 203, 126, 0.16)";
+      for (let y = h * 0.47; y < h; y += 42) ctx.fillRect(0, y, w, 5);
+    }
+
+    function drawHideoutBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#4e5960");
+      sky.addColorStop(0.5, "#7d6a50");
+      sky.addColorStop(1, "#1c1b19");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawHills("#3a332b", h * 0.5, 0.62);
+      ctx.fillStyle = "#201c18";
+      ctx.fillRect(0, h * 0.64, w, h * 0.36);
+      ctx.fillStyle = "#3a2a1d";
+      ctx.fillRect(w * 0.08, h * 0.46, w * 0.2, h * 0.18);
+      ctx.fillRect(w * 0.68, h * 0.48, w * 0.18, h * 0.16);
+      ctx.fillStyle = "#d09b4a";
+      ctx.fillRect(w * 0.13, h * 0.53, 22, 30);
+      ctx.fillRect(w * 0.74, h * 0.54, 22, 28);
+    }
+
+    function drawTownBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#8fa9b4");
+      sky.addColorStop(0.5, "#d4b06f");
+      sky.addColorStop(1, "#5f4732");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      drawSun(w * 0.82, h * 0.18, Math.min(w, h) * 0.075);
+      ctx.fillStyle = "#7a5738";
+      ctx.fillRect(0, h * 0.66, w, h * 0.34);
+      ctx.fillStyle = "#5d3f28";
+      ctx.fillRect(0, h * 0.72, w, 18);
+      const baseY = h * 0.63;
+      for (let x = -40; x < w + 80; x += 150) {
+        ctx.fillStyle = x % 300 === 0 ? "#6e4a2e" : "#805735";
+        ctx.fillRect(x, baseY - 120, 120, 120);
+        ctx.fillStyle = "#3a281c";
+        ctx.fillRect(x - 8, baseY - 126, 136, 10);
+        ctx.fillRect(x + 42, baseY - 62, 28, 62);
+        ctx.fillStyle = "#d0a55e";
+        ctx.fillRect(x + 18, baseY - 92, 26, 22);
+        ctx.fillRect(x + 78, baseY - 92, 26, 22);
+        ctx.fillStyle = "#f0d49a";
+        ctx.fillRect(x + 18, baseY - 128, 84, 18);
+      }
+      ctx.fillStyle = "rgba(255, 238, 180, 0.16)";
+      for (let i = 0; i < 7; i += 1) ctx.fillRect(i * 180 - (state.sway * 22) % 180, h * 0.7 + i % 2 * 18, 90, 4);
+    }
+
+    function drawPirateBackground(w, h) {
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#607f9b");
+      sky.addColorStop(0.5, "#a7c0c0");
+      sky.addColorStop(1, "#173044");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1f5870";
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      ctx.strokeStyle = "rgba(232, 245, 240, 0.35)";
+      ctx.lineWidth = 3;
+      for (let y = h * 0.66; y < h; y += 26) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= w; x += 60) ctx.lineTo(x, y + Math.sin(x * 0.03 + state.sway) * 7);
+        ctx.stroke();
+      }
+      const deckY = h * 0.7;
+      ctx.fillStyle = "#5c3724";
+      ctx.fillRect(0, deckY, w, h - deckY);
+      ctx.fillStyle = "#3f271b";
+      for (let x = 0; x < w; x += 70) ctx.fillRect(x, deckY, 8, h - deckY);
+      ctx.fillStyle = "#2d1f18";
+      ctx.fillRect(0, deckY - 28, w, 28);
+      ctx.fillStyle = "#6f4a2f";
+      ctx.fillRect(w * 0.5 - 8, h * 0.18, 16, deckY - h * 0.18);
+      ctx.fillStyle = "#e8dec2";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5 + 12, h * 0.2);
+      ctx.lineTo(w * 0.5 + 12, h * 0.48);
+      ctx.lineTo(w * 0.72, h * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#1d1a17";
+      ctx.fillRect(w * 0.12, deckY - 54, 54, 26);
+      ctx.fillRect(w * 0.78, deckY - 54, 54, 26);
     }
 
     function drawSun(x, y, r) {
@@ -2923,7 +3295,7 @@
     function drawTargets() {
       [...state.targets].sort((a, b) => a.lane - b.lane).forEach(target => {
         if (target.dummy) drawDummy(target);
-        else if (state.quest.icon === "outlaw") drawOutlaw(target);
+        else if ((target.kind || state.quest.icon) === "outlaw" || target.kind === "pirate") drawOutlaw(target);
         else drawAnimal(target);
         drawHealth(target);
       });
@@ -2959,10 +3331,12 @@
       const s = target.scale;
       const bob = Math.sin(target.bob) * 3 * s;
       const flash = target.hitFlash > 0;
+      const bodyColor = flash ? "#f7d5bd" : (target.color || state.quest.color);
+      const headColor = flash ? "#f8e2c9" : (target.head || state.quest.head);
       ctx.save();
       ctx.translate(target.x, target.y + bob);
       ctx.scale(target.facing, 1);
-      ctx.fillStyle = flash ? "#f7d5bd" : state.quest.color;
+      ctx.fillStyle = bodyColor;
       ctx.strokeStyle = "rgba(0, 0, 0, 0.24)";
       ctx.lineWidth = 2 * s;
 
@@ -2970,7 +3344,7 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = flash ? "#f8e2c9" : state.quest.head;
+      ctx.fillStyle = headColor;
       roundEllipse(42 * s, -24 * s, 18 * s, 16 * s);
       ctx.fill();
       ctx.stroke();
@@ -2980,9 +3354,9 @@
       ctx.arc(48 * s, -27 * s, 2.2 * s, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = state.quest.id === "deer" ? "#efe1bd" : "#2b201b";
+      ctx.strokeStyle = state.quest.id === "deer" || target.maxHealth < 120 ? "#efe1bd" : "#2b201b";
       ctx.lineWidth = 2.2 * s;
-      if (state.quest.id === "deer") {
+      if (state.quest.id === "deer" || target.maxHealth < 120) {
         ctx.beginPath();
         ctx.moveTo(39 * s, -37 * s);
         ctx.lineTo(35 * s, -58 * s);
@@ -3002,7 +3376,7 @@
         ctx.stroke();
       }
 
-      ctx.strokeStyle = flash ? "#f8e2c9" : state.quest.color;
+      ctx.strokeStyle = bodyColor;
       ctx.lineWidth = 7 * s;
       for (let i = -1; i <= 1; i += 2) {
         ctx.beginPath();
@@ -3021,22 +3395,38 @@
       const s = target.scale;
       const bob = Math.sin(target.bob) * 2 * s;
       const flash = target.hitFlash > 0;
+      const bodyColor = flash ? "#f8e2c9" : (target.outfit?.coat || target.color || state.quest.color);
+      const headColor = flash ? "#ffe2c9" : (target.head || state.quest.head);
+      const hatColor = target.outfit?.hat || "#211812";
+      const shirtColor = target.outfit?.shirt || bodyColor;
       ctx.save();
       ctx.translate(target.x, target.y + bob);
       ctx.scale(target.facing, 1);
 
-      ctx.fillStyle = flash ? "#f8e2c9" : state.quest.color;
+      ctx.fillStyle = bodyColor;
       roundedRect(-23 * s, -43 * s, 46 * s, 62 * s, 8 * s);
       ctx.fill();
+      if (target.outfit) {
+        ctx.fillStyle = shirtColor;
+        roundedRect(-10 * s, -38 * s, 20 * s, 42 * s, 4 * s);
+        ctx.fill();
+      }
 
-      ctx.fillStyle = flash ? "#ffe2c9" : state.quest.head;
+      ctx.fillStyle = headColor;
       ctx.beginPath();
       ctx.arc(0, -58 * s, 15 * s, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#211812";
-      ctx.fillRect(-21 * s, -73 * s, 42 * s, 8 * s);
-      ctx.fillRect(-12 * s, -84 * s, 24 * s, 14 * s);
+      ctx.fillStyle = hatColor;
+      if (target.kind === "pirate") {
+        ctx.fillRect(-25 * s, -75 * s, 50 * s, 8 * s);
+        ctx.fillRect(-18 * s, -86 * s, 36 * s, 12 * s);
+        ctx.fillStyle = "#b83232";
+        ctx.fillRect(8 * s, -84 * s, 20 * s, 8 * s);
+      } else {
+        ctx.fillRect(-21 * s, -73 * s, 42 * s, 8 * s);
+        ctx.fillRect(-12 * s, -84 * s, 24 * s, 14 * s);
+      }
 
       ctx.fillStyle = "#171615";
       ctx.beginPath();
@@ -3058,6 +3448,11 @@
       ctx.moveTo(20 * s, -31 * s);
       ctx.lineTo(42 * s, -17 * s);
       ctx.stroke();
+      if (state.quest.theme === "town") {
+        drawBanditGun(target.outfit?.gunType || "revolver", target.outfit?.gun || "#242424", s);
+      } else if (target.kind === "pirate") {
+        drawPirateWeapon(target.outfit?.gunType || "flintlock", target.outfit?.gun || "#242424", s);
+      }
       ctx.strokeStyle = "#27231d";
       ctx.beginPath();
       ctx.moveTo(-12 * s, 15 * s);
@@ -3065,6 +3460,78 @@
       ctx.moveTo(12 * s, 15 * s);
       ctx.lineTo(17 * s, 42 * s);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBanditGun(type, metal, s) {
+      ctx.save();
+      ctx.translate(38 * s, -22 * s);
+      ctx.rotate(-0.16);
+      ctx.fillStyle = metal;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.lineWidth = 1.5 * s;
+      if (type === "shotgun") {
+        roundedRect(0, -4 * s, 48 * s, 7 * s, 2 * s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#5b3a22";
+        roundedRect(-12 * s, -1 * s, 20 * s, 9 * s, 3 * s);
+        ctx.fill();
+        ctx.fillStyle = metal;
+        ctx.fillRect(42 * s, -7 * s, 14 * s, 3 * s);
+        ctx.fillRect(42 * s, 3 * s, 14 * s, 3 * s);
+      } else if (type === "rifle") {
+        roundedRect(-2 * s, -4 * s, 62 * s, 6 * s, 2 * s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#6f5131";
+        roundedRect(-18 * s, -1 * s, 24 * s, 10 * s, 3 * s);
+        ctx.fill();
+        roundedRect(18 * s, 2 * s, 18 * s, 7 * s, 2 * s);
+        ctx.fill();
+        ctx.fillStyle = metal;
+        ctx.fillRect(58 * s, -6 * s, 12 * s, 2.5 * s);
+      } else {
+        roundedRect(0, -5 * s, 28 * s, 8 * s, 2 * s);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#6f5131";
+        roundedRect(-6 * s, 2 * s, 9 * s, 17 * s, 3 * s);
+        ctx.fill();
+        ctx.fillStyle = metal;
+        ctx.fillRect(25 * s, -7 * s, 12 * s, 3 * s);
+      }
+      ctx.restore();
+    }
+
+    function drawPirateWeapon(type, metal, s) {
+      ctx.save();
+      ctx.translate(37 * s, -20 * s);
+      ctx.rotate(type === "sword" ? -0.62 : -0.2);
+      if (type === "sword") {
+        ctx.fillStyle = "#d9dde0";
+        ctx.fillRect(4 * s, -44 * s, 5 * s, 52 * s);
+        ctx.fillRect(1 * s, -49 * s, 11 * s, 8 * s);
+        ctx.fillStyle = "#caa24d";
+        ctx.fillRect(-8 * s, 5 * s, 28 * s, 5 * s);
+        ctx.fillStyle = "#5b351f";
+        roundedRect(2 * s, 8 * s, 8 * s, 18 * s, 3 * s);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = metal;
+        roundedRect(0, -5 * s, 30 * s, 9 * s, 3 * s);
+        ctx.fill();
+        ctx.fillRect(27 * s, -8 * s, 18 * s, 4 * s);
+        ctx.fillStyle = "#6f5131";
+        roundedRect(-8 * s, 1 * s, 12 * s, 18 * s, 4 * s);
+        ctx.fill();
+        ctx.strokeStyle = "#caa24d";
+        ctx.lineWidth = 2 * s;
+        ctx.beginPath();
+        ctx.moveTo(6 * s, 5 * s);
+        ctx.quadraticCurveTo(15 * s, 14 * s, 24 * s, 3 * s);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
