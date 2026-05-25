@@ -199,6 +199,57 @@
       gap: 8px;
     }
 
+    .menu-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0 8px;
+    }
+
+    .menu-tab {
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 850;
+      text-transform: uppercase;
+    }
+
+    .menu-tab.active {
+      border-color: rgba(226, 185, 87, 0.78);
+      box-shadow: inset 0 0 0 1px rgba(226, 185, 87, 0.28);
+    }
+
+    .achievement-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .achievement-card {
+      min-height: 116px;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    .achievement-card.complete {
+      border-color: rgba(112, 192, 131, 0.65);
+      background: linear-gradient(145deg, rgba(112, 192, 131, 0.18), rgba(255, 255, 255, 0.07));
+    }
+
+    .achievement-card strong {
+      display: block;
+      font-size: 13px;
+      line-height: 1.15;
+    }
+
+    .achievement-card span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
     .quest-card {
       min-height: 176px;
       padding: 12px;
@@ -243,6 +294,13 @@
       border-color: rgba(112, 192, 131, 0.65);
       background: linear-gradient(145deg, rgba(112, 192, 131, 0.18), rgba(255, 255, 255, 0.07));
       box-shadow: inset 0 0 0 1px rgba(112, 192, 131, 0.18);
+    }
+
+    .weapon-card.selected,
+    .weapon-card.selected.owned {
+      border-color: rgba(226, 185, 87, 0.92);
+      background: linear-gradient(145deg, rgba(226, 185, 87, 0.26), rgba(255, 255, 255, 0.08));
+      box-shadow: inset 0 0 0 1px rgba(226, 185, 87, 0.42), 0 0 18px rgba(226, 185, 87, 0.18);
     }
 
     .weapon-card strong {
@@ -488,6 +546,91 @@
       text-align: left;
     }
 
+    .tutorial-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .tutorial-layer.active {
+      pointer-events: auto;
+    }
+
+    .tutorial-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .tutorial-spot {
+      position: absolute;
+      border: 2px solid var(--accent);
+      border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38), 0 0 24px rgba(226, 185, 87, 0.45);
+      transition: left 140ms ease, top 140ms ease, width 140ms ease, height 140ms ease;
+    }
+
+    .tutorial-card {
+      position: absolute;
+      width: min(360px, calc(100vw - 32px));
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(8, 12, 11, 0.94);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 52px rgba(0, 0, 0, 0.42);
+      color: var(--ink);
+    }
+
+    .tutorial-card.first-time {
+      border-color: rgba(226, 185, 87, 0.72);
+      box-shadow: 0 18px 52px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(226, 185, 87, 0.2), 0 0 28px rgba(226, 185, 87, 0.18);
+    }
+
+    .tutorial-card.first-time::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(145deg, rgba(226, 185, 87, 0.14), transparent 48%);
+      pointer-events: none;
+    }
+
+    .tutorial-card strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--accent);
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    .tutorial-card p {
+      margin: 0 0 12px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .tutorial-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+
+    .tutorial-actions button {
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-weight: 850;
+    }
+
+    .tutorial-actions button.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+    }
+
     .target-health {
       position: absolute;
       left: 50%;
@@ -727,10 +870,20 @@
     <section class="quest-strip" id="questMenu">
       <h1 class="quest-title">Wild Bounty</h1>
       <div class="menu-wallet"><b>Coins</b><span id="menuCoinStat">0</span></div>
+      <div class="menu-tabs">
+        <button class="menu-tab active" id="questTab">Quests</button>
+        <button class="menu-tab" id="achievementTab">Achievements</button>
+      </div>
+      <div id="questPane">
       <div class="weapon-title">Choose Weapon</div>
       <div class="weapon-grid" id="weaponGrid"></div>
       <div class="weapon-title">Choose Quest</div>
       <div class="quest-grid" id="questGrid"></div>
+      </div>
+      <div class="hidden" id="achievementPane">
+        <div class="weapon-title">Achievements</div>
+        <div class="achievement-grid" id="achievementGrid"></div>
+      </div>
     </section>
 
     <div class="toast" id="toast"></div>
@@ -777,6 +930,16 @@
       </div>
       <button id="weaponModalClose">Close</button>
     </section>
+
+    <div class="tutorial-layer hidden" id="tutorialLayer">
+      <div class="tutorial-scrim"></div>
+      <div class="tutorial-spot" id="tutorialSpot"></div>
+      <section class="tutorial-card" id="tutorialCard">
+        <strong id="tutorialTitle">Training</strong>
+        <p id="tutorialText"></p>
+        <div class="tutorial-actions" id="tutorialActions"></div>
+      </section>
+    </div>
   </div>
 
   <script>
@@ -784,6 +947,11 @@
     const ctx = canvas.getContext("2d");
     const questGrid = document.getElementById("questGrid");
     const weaponGrid = document.getElementById("weaponGrid");
+    const achievementGrid = document.getElementById("achievementGrid");
+    const questPane = document.getElementById("questPane");
+    const achievementPane = document.getElementById("achievementPane");
+    const questTab = document.getElementById("questTab");
+    const achievementTab = document.getElementById("achievementTab");
     const questMenu = document.getElementById("questMenu");
     const menuCoinStat = document.getElementById("menuCoinStat");
     const upgradesEl = document.getElementById("upgrades");
@@ -811,6 +979,12 @@
     const weaponPros = document.getElementById("weaponPros");
     const weaponCons = document.getElementById("weaponCons");
     const weaponModalClose = document.getElementById("weaponModalClose");
+    const tutorialLayer = document.getElementById("tutorialLayer");
+    const tutorialSpot = document.getElementById("tutorialSpot");
+    const tutorialCard = document.getElementById("tutorialCard");
+    const tutorialTitle = document.getElementById("tutorialTitle");
+    const tutorialText = document.getElementById("tutorialText");
+    const tutorialActions = document.getElementById("tutorialActions");
     const questStat = document.getElementById("questStat");
     const coinStat = document.getElementById("coinStat");
     const healthStat = document.getElementById("healthStat");
@@ -936,6 +1110,21 @@
         head: "#d3a17d",
         speed: 0.98,
         health: 240,
+        icon: "outlaw"
+      },
+      {
+        id: "nighttrain",
+        name: "Night Train Raid",
+        target: "Raiders",
+        count: 16,
+        time: 95,
+        reward: 105,
+        cost: 360,
+        aggressive: true,
+        color: "#34384f",
+        head: "#c7a28a",
+        speed: 1.12,
+        health: 185,
         icon: "outlaw"
       }
     ];
@@ -1174,6 +1363,73 @@
         damage: 0.58,
         chargeRate: 0.35,
         echo: true
+      },
+      {
+        id: "sundial",
+        name: "Sundial Carbine",
+        short: "Achievement weapon. Faster charge when the clock is healthy.",
+        pros: ["Exclusive achievement unlock", "Fast early-quest charge", "Reliable damage"],
+        cons: ["Cannot be bought", "Bonus fades as time runs low", "No crowd control"],
+        cost: 0,
+        color: "#ffd36d",
+        damage: 0.88,
+        chargeRate: 0.42,
+        achievementOnly: true
+      },
+      {
+        id: "crownbreaker",
+        name: "Crownbreaker Rifle",
+        short: "Achievement weapon. Heavy trophy rifle with chain and frost control.",
+        pros: ["Exclusive achievement unlock", "Chains on full charge", "Charged hits slow targets"],
+        cons: ["Cannot be bought", "Slow charge", "Small clip"],
+        cost: 0,
+        color: "#ffef9c",
+        damage: 0.82,
+        chargeRate: 0.25,
+        baseClip: 2,
+        chain: true,
+        frost: true,
+        achievementOnly: true
+      }
+    ];
+
+    const achievements = [
+      {
+        id: "fast_finish",
+        name: "Clean Getaway",
+        text: "Beat any non-training quest with more than 30 seconds left.",
+        reward: 160,
+        weapon: "sundial",
+        check: () => save.stats.fastQuest
+      },
+      {
+        id: "all_weapons",
+        name: "Full Gun Rack",
+        text: "Unlock every buyable weapon.",
+        reward: 260,
+        check: () => weapons.filter(weapon => !weapon.achievementOnly).every(weapon => save.unlockedWeapons[weapon.id])
+      },
+      {
+        id: "all_quests",
+        name: "Board Cleared",
+        text: "Beat every non-training quest.",
+        reward: 320,
+        weapon: "crownbreaker",
+        check: () => quests.filter(quest => !quest.training).every(quest => save.completedQuests[quest.id])
+      },
+      {
+        id: "first_bounty",
+        name: "First Bounty",
+        text: "Beat your first non-training quest.",
+        reward: 80,
+        check: () => Object.keys(save.completedQuests).length > 0
+      },
+      {
+        id: "range_clear",
+        name: "Range Certified",
+        text: "Complete the firing range.",
+        reward: 60,
+        check: () => save.completedQuests.range
       }
     ];
 
@@ -1275,6 +1531,8 @@
       rangeTimer: 0,
       rangeTipIndex: 0,
       rangeTipTimer: 0,
+      trainingPaused: false,
+      tutorialStep: 0,
       sway: 0,
       spawnTimer: 0
     };
@@ -1284,6 +1542,9 @@
     save.unlockedQuests.deer = true;
     save.unlockedQuests.boar = true;
     save.unlockedQuests.outlaw = true;
+    save.completedQuests = save.completedQuests || {};
+    save.achievements = save.achievements || {};
+    save.stats = save.stats || { fastQuest: false };
     items.forEach(item => {
       save.items[item.id] = Number(save.items[item.id]) || 0;
     });
@@ -1299,6 +1560,9 @@
         levels: { damage: 0, scope: 0, mag: 0, reload: 0 },
         unlockedWeapons: { longshot: true, draw: true },
         unlockedQuests: { deer: true, boar: true, outlaw: true },
+        completedQuests: {},
+        achievements: {},
+        stats: { fastQuest: false },
         items: { tonic: 0, oil: 0, vest: 0 }
       };
     }
@@ -1368,11 +1632,15 @@
     function enterDevMode() {
       state.devMode = true;
       save.coins = 999999;
+      weapons.filter(weapon => weapon.achievementOnly).forEach(weapon => {
+        save.unlockedWeapons[weapon.id] = true;
+      });
       state.health = state.maxHealth;
       persist();
+      renderQuestMenu();
       updateStats();
       renderUpgrades();
-      showToast("Testing dev mode");
+      showToast("Testing dev mode: achievement weapons unlocked");
     }
 
     function setScoped(scoped) {
@@ -1434,7 +1702,7 @@
       weaponGrid.innerHTML = weapons.map(weapon => `
         <button class="weapon-card ${state.weaponId === weapon.id ? "selected" : ""} ${save.unlockedWeapons[weapon.id] ? "owned" : ""}" data-weapon="${weapon.id}">
           <strong>${weapon.name}</strong>
-          <span>${save.unlockedWeapons[weapon.id] ? weapon.short : `Buy: ${weapon.cost}c`}</span>
+          <span>${save.unlockedWeapons[weapon.id] ? weapon.short : weapon.achievementOnly ? "Achievement reward" : `Buy: ${weapon.cost}c`}</span>
           ${save.unlockedWeapons[weapon.id] ? `<em class="owned-tag">Owned</em>` : ""}
         </button>
       `).join("");
@@ -1451,6 +1719,10 @@
         button.addEventListener("click", () => {
           const weapon = weapons.find(entry => entry.id === button.dataset.weapon);
           if (!save.unlockedWeapons[weapon.id]) {
+            if (weapon.achievementOnly) {
+              showToast("Achievement reward");
+              return;
+            }
             if (save.coins < weapon.cost) {
               showToast("Need more coins");
               return;
@@ -1459,6 +1731,7 @@
             save.unlockedWeapons[weapon.id] = true;
             persist();
             showToast(`${weapon.name} bought`);
+            checkAchievements();
           }
           state.weaponId = weapon.id;
           renderQuestMenu();
@@ -1470,11 +1743,12 @@
         <button class="quest-card ${save.unlockedQuests[quest.id] ? "owned" : ""}" data-quest="${quest.id}">
           ${iconMarkup(quest.icon)}
           <div>
-            <div class="quest-name">${quest.name}</div>
+            <div class="quest-name">${save.completedQuests[quest.id] ? "✓ " : ""}${quest.name}</div>
             <div class="quest-meta">
               <span>${quest.target}: ${quest.count}</span>
               <span>${save.unlockedQuests[quest.id] ? `Reward: ${quest.reward}c` : `Unlock: ${quest.cost}c`}</span>
               <span>Time: ${quest.time}s</span>
+              ${save.completedQuests[quest.id] ? `<span class="owned-tag">Complete</span>` : ""}
               ${save.unlockedQuests[quest.id] ? `<span class="owned-tag">Owned</span>` : ""}
             </div>
           </div>
@@ -1494,11 +1768,46 @@
             renderQuestMenu();
             updateStats();
             showToast(`${quest.name} unlocked`);
+            checkAchievements();
             return;
           }
           startQuest(quest.id);
         });
       });
+      renderAchievements();
+    }
+
+    function renderAchievements() {
+      achievementGrid.innerHTML = achievements.map(achievement => {
+        const complete = !!save.achievements[achievement.id];
+        const weapon = achievement.weapon ? weapons.find(entry => entry.id === achievement.weapon) : null;
+        return `
+          <button class="achievement-card ${complete ? "complete" : ""}" disabled>
+            <strong>${complete ? "✓ " : ""}${achievement.name}</strong>
+            <span>${achievement.text}</span>
+            <span>Reward: ${achievement.reward}c${weapon ? ` + ${weapon.name}` : ""}</span>
+            <em class="owned-tag">${complete ? "Claimed" : "Locked"}</em>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function checkAchievements() {
+      let awarded = false;
+      achievements.forEach(achievement => {
+        if (save.achievements[achievement.id] || !achievement.check()) return;
+        save.achievements[achievement.id] = true;
+        save.coins += achievement.reward;
+        if (achievement.weapon) save.unlockedWeapons[achievement.weapon] = true;
+        awarded = true;
+        showToast(`Achievement: ${achievement.name}`);
+      });
+      if (awarded) {
+        persist();
+        renderQuestMenu();
+        renderUpgrades();
+        updateStats();
+      }
     }
 
     function showWeaponDetails(weapon) {
@@ -1645,6 +1954,8 @@
       state.rangeTimer = 0;
       state.rangeTipIndex = 0;
       state.rangeTipTimer = 0;
+      state.trainingPaused = false;
+      state.tutorialStep = 0;
       state.spawnTimer = 0;
       setScoped(false);
       questMenu.classList.add("hidden");
@@ -1652,6 +1963,7 @@
       if (quest.training) setupRangeStep();
       else spawnWave(3);
       updateStats();
+      if (quest.training) askTrainingIntro();
     }
 
     function endQuest(won) {
@@ -1659,13 +1971,21 @@
       state.mode = "end";
       setScoped(false);
       state.chargingManual = false;
+      state.trainingPaused = false;
+      hideTutorial();
       const bonus = state.quest.training ? 0 : (won ? state.quest.reward + Math.round(state.timeLeft * 0.5) : Math.floor(state.kills * 8));
       save.coins += bonus;
+      if (won) {
+        save.completedQuests[state.quest.id] = true;
+        if (!state.quest.training && state.timeLeft > 30) save.stats.fastQuest = true;
+      }
       persist();
       endTitle.textContent = state.quest.training ? "Training Complete" : (won ? "Quest Complete" : "Quest Failed");
       endText.textContent = state.quest.training ? "Firing range drills finished. No payout." : `${state.kills}/${state.quest.count} ${state.quest.target.toLowerCase()} claimed. Payout: ${bonus} coins.`;
       endPanel.classList.remove("hidden");
+      checkAchievements();
       updateStats();
+      renderQuestMenu();
       renderUpgrades();
     }
 
@@ -1674,6 +1994,135 @@
       toastEl.classList.add("show");
       clearTimeout(showToast.timer);
       showToast.timer = setTimeout(() => toastEl.classList.remove("show"), 900);
+    }
+
+    const trainingTutorialSteps = [
+      {
+        title: "Health",
+        text: "This is your health. In real quests, aggressive targets can hurt you, and tonics restore health.",
+        target: () => healthStat.closest(".stat")
+      },
+      {
+        title: "Ammo",
+        text: "This is your loaded ammo. Fire until the clip runs low, then press R to reload.",
+        target: () => ammoStat.closest(".stat")
+      },
+      {
+        title: "Charge",
+        text: "This is your charge meter. Scoped rifles charge while zoomed; manual weapons charge while holding left click.",
+        target: () => chargeStat.closest(".stat")
+      },
+      {
+        title: "Utility",
+        text: "Focus and other utility meters appear here. Press Q for Focus Rifle and H to use a tonic.",
+        target: () => focusStat.closest(".stat")
+      },
+      {
+        title: "Clip",
+        text: "This quick clip counter stays visible while you shoot so you can time reloads without looking away.",
+        target: () => clipCounter
+      },
+      {
+        title: "Upgrades",
+        text: "This bottom bar holds power, scope, clip, reload, and utility purchases. Owned items are highlighted.",
+        target: () => upgradesEl
+      },
+      {
+        title: "Training Notes",
+        text: "The range panel explains your selected weapon and key controls. It also rotates practical tips.",
+        target: () => rangePanel
+      },
+      {
+        title: "Target Health",
+        text: "When aiming at a dummy, this bar shows remaining target health. Tough targets need charged hits.",
+        target: () => targetHealth.classList.contains("hidden") ? rangePanel : targetHealth
+      }
+    ];
+
+    function askTrainingIntro() {
+      state.trainingPaused = true;
+      state.chargingManual = false;
+      showTutorialPrompt();
+    }
+
+    function showTutorialPrompt() {
+      tutorialLayer.classList.remove("hidden");
+      tutorialLayer.classList.add("active");
+      tutorialCard.classList.add("first-time");
+      tutorialSpot.style.display = "none";
+      tutorialTitle.textContent = "Firing Range";
+      tutorialText.textContent = "Is this your first time in training?";
+      tutorialActions.innerHTML = `
+        <button class="secondary" id="tutorialNo">No, continue</button>
+        <button id="tutorialYes">Yes, guide me</button>
+      `;
+      placeTutorialCard({
+        left: window.innerWidth / 2 - 180,
+        top: Math.max(90, window.innerHeight * 0.34),
+        width: 360,
+        height: 120
+      });
+      document.getElementById("tutorialNo").addEventListener("click", finishTutorial);
+      document.getElementById("tutorialYes").addEventListener("click", () => {
+        state.tutorialStep = 0;
+        showTutorialStep();
+      });
+    }
+
+    function showTutorialStep() {
+      const step = trainingTutorialSteps[state.tutorialStep];
+      if (!step) {
+        finishTutorial();
+        return;
+      }
+      const target = step.target();
+      const rect = target.getBoundingClientRect();
+      tutorialLayer.classList.remove("hidden");
+      tutorialLayer.classList.add("active");
+      tutorialCard.classList.remove("first-time");
+      tutorialSpot.style.display = "block";
+      tutorialSpot.style.left = `${Math.max(8, rect.left - 8)}px`;
+      tutorialSpot.style.top = `${Math.max(8, rect.top - 8)}px`;
+      tutorialSpot.style.width = `${Math.min(window.innerWidth - 16, rect.width + 16)}px`;
+      tutorialSpot.style.height = `${Math.min(window.innerHeight - 16, rect.height + 16)}px`;
+      tutorialTitle.textContent = `${state.tutorialStep + 1}/${trainingTutorialSteps.length} ${step.title}`;
+      tutorialText.textContent = step.text;
+      tutorialActions.innerHTML = `
+        <button class="secondary" id="tutorialSkip">Skip</button>
+        <button id="tutorialNext">${state.tutorialStep === trainingTutorialSteps.length - 1 ? "Start training" : "Next"}</button>
+      `;
+      placeTutorialCard(rect);
+      document.getElementById("tutorialSkip").addEventListener("click", finishTutorial);
+      document.getElementById("tutorialNext").addEventListener("click", () => {
+        state.tutorialStep += 1;
+        showTutorialStep();
+      });
+    }
+
+    function placeTutorialCard(rect) {
+      const cardWidth = Math.min(360, window.innerWidth - 32);
+      const cardHeight = 170;
+      let left = rect.left + rect.width / 2 - cardWidth / 2;
+      let top = rect.bottom + 18;
+      if (top + cardHeight > window.innerHeight - 16) top = rect.top - cardHeight - 18;
+      if (top < 16) top = 16;
+      left = Math.max(16, Math.min(window.innerWidth - cardWidth - 16, left));
+      tutorialCard.style.left = `${left}px`;
+      tutorialCard.style.top = `${top}px`;
+      tutorialCard.style.width = `${cardWidth}px`;
+    }
+
+    function finishTutorial() {
+      state.trainingPaused = false;
+      hideTutorial();
+      updateStats();
+    }
+
+    function hideTutorial() {
+      tutorialLayer.classList.add("hidden");
+      tutorialLayer.classList.remove("active");
+      tutorialCard.classList.remove("first-time");
+      tutorialActions.innerHTML = "";
     }
 
     function updateStats() {
@@ -1878,7 +2327,7 @@
     }
 
     function shoot() {
-      if (state.mode !== "play" || state.reloading > 0 || state.fireCooldown > 0) {
+      if (state.mode !== "play" || state.trainingPaused || state.reloading > 0 || state.fireCooldown > 0) {
         state.chargingManual = false;
         return;
       }
@@ -1938,6 +2387,8 @@
           hits.forEach((hit, index) => {
             const headshot = hit.zone === "head" && !weapon.noHeadshot && (!weapon.manualCharge || fullCharge);
             let damage = rifleValue("damage") * weapon.damage * (0.48 + state.charge * 1.25);
+            const impactX = hit.target.x;
+            const impactY = hit.target.y - 35 * hit.target.scale;
             if (headshot) damage *= 2.35;
             if (weapon.focus && !headshot) damage *= 0.58;
             if (weapon.pierce && fullCharge) damage *= 1.05;
@@ -1945,6 +2396,12 @@
             if (weapon.manualCharge && !fullCharge && hit.zone === "body") damage *= 0.62;
             if (weapon.bow && fullCharge) damage *= 1.08;
             damage *= hit.target.vulnerable > 0 ? 1.15 : 1;
+            const prismTargets = weapon.prism && fullCharge
+              ? [...state.targets]
+                .filter(other => other !== hit.target)
+                .sort((a, b) => Math.hypot(a.x - impactX, a.y - impactY) - Math.hypot(b.x - impactX, b.y - impactY))
+                .slice(0, 3)
+              : [];
             applyDamage(hit.target, damage, headshot, weapon.poison);
             if (weapon.frost && state.charge > 0.45) hit.target.slow = Math.max(hit.target.slow || 0, 1.8);
             if (weapon.chain && fullCharge) {
@@ -1955,17 +2412,17 @@
                 }
               });
             }
-            if (weapon.prism && fullCharge && hit.target.health > 0) {
-              [...state.targets]
-                .filter(other => other !== hit.target)
-                .sort((a, b) => Math.hypot(a.x - hit.target.x, a.y - hit.target.y) - Math.hypot(b.x - hit.target.x, b.y - hit.target.y))
-                .slice(0, 3)
-                .forEach(other => {
-                  if (Math.hypot(other.x - hit.target.x, other.y - hit.target.y) < 260) {
-                    applyDamage(other, damage * 0.26, false, false);
-                    state.tracers.push({ x1: hit.target.x, y1: hit.target.y - 35 * hit.target.scale, x2: other.x, y2: other.y - 35 * other.scale, life: 0.24, color: weapon.color });
-                  }
-                });
+            if (weapon.prism && fullCharge) {
+              let shards = 0;
+              prismTargets.forEach(other => {
+                if (Math.hypot(other.x - impactX, other.y - impactY) < 300) {
+                  shards += 1;
+                  applyDamage(other, damage * 0.32, false, false);
+                  state.tracers.push({ x1: impactX, y1: impactY, x2: other.x, y2: other.y - 35 * other.scale, life: 0.28, color: weapon.color });
+                }
+              });
+              burst(impactX, impactY, weapon.color, 6 + shards * 4);
+              state.floating.push({ x: impactX, y: impactY - 28, text: shards ? `Prism x${shards}` : "Prism flare", life: 0.8 });
             }
             if (weapon.anchor && state.charge > 0.55 && hit.target.health > 0) {
               hit.target.x += (aim.x - hit.target.x) * (0.14 + state.charge * 0.12);
@@ -1994,6 +2451,7 @@
     }
 
     function reload() {
+      if (state.trainingPaused) return;
       const weapon = currentWeapon();
       if (state.scope && !(weapon.focus && state.focusTime > 0)) {
         setScoped(false);
@@ -2206,6 +2664,11 @@
     }
 
     function update(dt) {
+      if (state.trainingPaused) {
+        state.readyTime = Math.max(0, state.readyTime - dt);
+        updateStats();
+        return;
+      }
       if (state.mode === "play") {
         state.timeLeft -= dt;
         state.spawnTimer -= dt;
@@ -3079,6 +3542,9 @@
     }
 
     window.addEventListener("resize", resize);
+    window.addEventListener("resize", () => {
+      if (!tutorialLayer.classList.contains("hidden") && state.tutorialStep > 0) showTutorialStep();
+    });
     window.addEventListener("mousemove", event => {
       mouse.x = event.clientX;
       mouse.y = event.clientY;
@@ -3095,6 +3561,7 @@
       }
     });
     window.addEventListener("mousedown", event => {
+      if (state.trainingPaused) return;
       if (event.button === 0) {
         const weapon = currentWeapon();
         if (weapon.manualCharge && state.mode === "play") {
@@ -3125,6 +3592,19 @@
       event.preventDefault();
     });
     weaponModalClose.addEventListener("click", () => weaponModal.classList.add("hidden"));
+    questTab.addEventListener("click", () => {
+      questPane.classList.remove("hidden");
+      achievementPane.classList.add("hidden");
+      questTab.classList.add("active");
+      achievementTab.classList.remove("active");
+    });
+    achievementTab.addEventListener("click", () => {
+      questPane.classList.add("hidden");
+      achievementPane.classList.remove("hidden");
+      questTab.classList.remove("active");
+      achievementTab.classList.add("active");
+      renderAchievements();
+    });
     window.addEventListener("keydown", event => {
       if (event.key.length === 1) {
         state.cheatBuffer = (state.cheatBuffer + event.key.toLowerCase()).slice(-12);
@@ -3142,6 +3622,10 @@
         }
       }
       if (event.key === "Escape" && state.mode !== "menu") {
+        if (!tutorialLayer.classList.contains("hidden")) {
+          finishTutorial();
+          return;
+        }
         if (!weaponModal.classList.contains("hidden")) {
           weaponModal.classList.add("hidden");
           return;
@@ -3150,6 +3634,8 @@
         state.quest = null;
         setScoped(false);
         state.chargingManual = false;
+        state.trainingPaused = false;
+        hideTutorial();
         state.targets = [];
         state.particles = [];
         state.tracers = [];
@@ -3166,6 +3652,8 @@
       state.quest = null;
       setScoped(false);
       state.chargingManual = false;
+      state.trainingPaused = false;
+      hideTutorial();
       state.targets = [];
       state.particles = [];
       state.tracers = [];
