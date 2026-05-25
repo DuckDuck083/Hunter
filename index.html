@@ -950,6 +950,23 @@
         bow: true
       },
       {
+        id: "buckshot",
+        name: "Buckshot Rifle",
+        short: "Buckshot spread with knockback. Big clip, slower reload.",
+        pros: ["Buckshot spread", "Knocks targets back", "Large magazine"],
+        cons: ["Less precise at range", "Slower reload", "Needs clean aim to land multiple pellets"],
+        cost: 245,
+        color: "#d8aa74",
+        damage: 0.2,
+        chargeRate: 0.36,
+        baseClip: 8,
+        reloadExtra: 0.95,
+        buckshot: true,
+        pellets: 8,
+        spread: 66,
+        knockback: 24
+      },
+      {
         id: "bargain",
         name: "Bargain Rifle",
         short: "Slow charge. Headshot kills stack charge speed up to 200%.",
@@ -1335,7 +1352,7 @@
       const base = rifleValue("reload") / 1000;
       if (weapon.bow) return 0.32;
       if (weapon.reloadPenalty) return base + 0.8 + state.junkerKills * 0.45;
-      return base + 0.28;
+      return base + (weapon.reloadExtra ?? 0.28);
     }
 
     function chargeRate() {
@@ -1348,6 +1365,7 @@
     function fireDelay() {
       const weapon = currentWeapon();
       if (weapon.bow) return 0.24;
+      if (weapon.buckshot) return 0.3;
       if (weapon.pierce) return 0.34;
       if (weapon.reloadPenalty) return 0.18;
       return 0.22;
@@ -1578,34 +1596,67 @@
       if (weapon.pierce) {
         state.tracers.push({ x1: -60, y1: aim.y, x2: window.innerWidth + 60, y2: aim.y, life: 0.16, color: weapon.color });
       }
-      const hits = weapon.pierce ? findPierceHits(aim.x, aim.y) : [findHit(aim.x, aim.y)].filter(Boolean);
-      if (hits.length) {
-        hits.forEach((hit, index) => {
-          const headshot = hit.zone === "head" && !weapon.noHeadshot && (!weapon.manualCharge || fullCharge);
-          let damage = rifleValue("damage") * weapon.damage * (0.48 + state.charge * 1.25);
-          if (headshot) damage *= 2.35;
-          if (weapon.focus && !headshot) damage *= 0.58;
-          if (weapon.pierce && fullCharge) damage *= 1.05;
-          if (weapon.pierce && index > 0) damage *= fullCharge ? 0.38 : 0.22;
-          if (weapon.manualCharge && !fullCharge && hit.zone === "body") damage *= 0.62;
-          if (weapon.bow && fullCharge) damage *= 1.08;
-          damage *= hit.target.vulnerable > 0 ? 1.15 : 1;
-          applyDamage(hit.target, damage, headshot, weapon.poison);
-          if (weapon.frost && state.charge > 0.45) hit.target.slow = Math.max(hit.target.slow || 0, 1.8);
-          if (weapon.chain && fullCharge) {
-            state.targets.forEach(other => {
-              if (other !== hit.target && Math.hypot(other.x - hit.target.x, other.y - hit.target.y) < 190) {
-                applyDamage(other, damage * 0.18, false, false);
-                state.tracers.push({ x1: hit.target.x, y1: hit.target.y - 35 * hit.target.scale, x2: other.x, y2: other.y - 35 * other.scale, life: 0.18, color: weapon.color });
-              }
-            });
-          }
-          state.score += headshot ? 45 : 15;
-          burst(aim.x, aim.y, headshot ? "#f6df8f" : weapon.color, headshot ? 18 : 10);
-          state.floating.push({ x: hit.target.x, y: hit.target.y - 60 * hit.target.scale, text: headshot ? "Headshot" : "Hit", life: 0.8 });
-        });
+      if (weapon.buckshot) {
+        const pelletHits = new Map();
+        const pellets = weapon.pellets || 8;
+        const spread = (weapon.spread || 60) * (state.scope ? 0.64 : 1) * (0.82 + (1 - Math.min(1, state.charge)) * 0.42);
+        for (let i = 0; i < pellets; i += 1) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.random() * spread;
+          const shotX = aim.x + Math.cos(angle) * radius;
+          const shotY = aim.y + Math.sin(angle) * radius * 0.55;
+          const hit = findHit(shotX, shotY);
+          if (!hit) continue;
+          const entry = pelletHits.get(hit.target) || { count: 0, head: 0 };
+          entry.count += 1;
+          entry.head += hit.zone === "head" ? 1 : 0;
+          pelletHits.set(hit.target, entry);
+          burst(shotX, shotY, hit.zone === "head" ? "#f6df8f" : weapon.color, hit.zone === "head" ? 4 : 3);
+        }
+        if (pelletHits.size) {
+          pelletHits.forEach((entry, target) => {
+            const headshot = entry.head > 0 && !weapon.noHeadshot && state.charge >= 0.85;
+            let damage = rifleValue("damage") * weapon.damage * entry.count * (0.38 + state.charge * 1.05);
+            if (headshot) damage *= 1.65;
+            damage *= target.vulnerable > 0 ? 1.15 : 1;
+            const knockback = (weapon.knockback || 0) * entry.count * (0.34 + state.charge * 0.52);
+            applyDamage(target, damage, headshot, weapon.poison, knockback, aim.x);
+            state.score += headshot ? 30 : 18;
+            state.floating.push({ x: target.x, y: target.y - 60 * target.scale, text: headshot ? "Buckshot" : `Pellets x${entry.count}`, life: 0.8 });
+          });
+        } else {
+          burst(aim.x, aim.y, "#d8e0d2", 7);
+        }
       } else {
-        burst(aim.x, aim.y, "#d8e0d2", 5);
+        const hits = weapon.pierce ? findPierceHits(aim.x, aim.y) : [findHit(aim.x, aim.y)].filter(Boolean);
+        if (hits.length) {
+          hits.forEach((hit, index) => {
+            const headshot = hit.zone === "head" && !weapon.noHeadshot && (!weapon.manualCharge || fullCharge);
+            let damage = rifleValue("damage") * weapon.damage * (0.48 + state.charge * 1.25);
+            if (headshot) damage *= 2.35;
+            if (weapon.focus && !headshot) damage *= 0.58;
+            if (weapon.pierce && fullCharge) damage *= 1.05;
+            if (weapon.pierce && index > 0) damage *= fullCharge ? 0.38 : 0.22;
+            if (weapon.manualCharge && !fullCharge && hit.zone === "body") damage *= 0.62;
+            if (weapon.bow && fullCharge) damage *= 1.08;
+            damage *= hit.target.vulnerable > 0 ? 1.15 : 1;
+            applyDamage(hit.target, damage, headshot, weapon.poison);
+            if (weapon.frost && state.charge > 0.45) hit.target.slow = Math.max(hit.target.slow || 0, 1.8);
+            if (weapon.chain && fullCharge) {
+              state.targets.forEach(other => {
+                if (other !== hit.target && Math.hypot(other.x - hit.target.x, other.y - hit.target.y) < 190) {
+                  applyDamage(other, damage * 0.18, false, false);
+                  state.tracers.push({ x1: hit.target.x, y1: hit.target.y - 35 * hit.target.scale, x2: other.x, y2: other.y - 35 * other.scale, life: 0.18, color: weapon.color });
+                }
+              });
+            }
+            state.score += headshot ? 45 : 15;
+            burst(aim.x, aim.y, headshot ? "#f6df8f" : weapon.color, headshot ? 18 : 10);
+            state.floating.push({ x: hit.target.x, y: hit.target.y - 60 * hit.target.scale, text: headshot ? "Headshot" : "Hit", life: 0.8 });
+          });
+        } else {
+          burst(aim.x, aim.y, "#d8e0d2", 5);
+        }
       }
 
       state.charge = 0;
@@ -1729,9 +1780,15 @@
         .slice(0, 3);
     }
 
-    function applyDamage(target, amount, headshot, poison) {
+    function applyDamage(target, amount, headshot, poison, knockback = 0, originX = target.x) {
       target.health -= amount;
       target.hitFlash = 0.18;
+      if (knockback > 0) {
+        const direction = Math.sign(target.x - originX) || (target.facing || 1);
+        target.x += direction * knockback * 0.6;
+        target.vx += direction * knockback * 0.8;
+        target.facing = direction > 0 ? 1 : -1;
+      }
       if (poison) {
         target.poison = Math.max(target.poison || 0, 4);
         state.targets.forEach(other => {
@@ -2294,6 +2351,34 @@
         ctx.moveTo(-110, -31);
         ctx.lineTo(240, -31);
         ctx.stroke();
+      } else if (weapon.id === "buckshot") {
+        drawGunBase("#2c241c", "#7c5a38", "#d8aa74");
+        ctx.fillStyle = "#8f6a47";
+        roundedRect(-94, -44, 328, 18, 7);
+        ctx.fill();
+        ctx.fillStyle = "#d8aa74";
+        roundedRect(-76, -52, 132, 14, 5);
+        ctx.fill();
+        ctx.fillStyle = "#f1cf9d";
+        for (let i = 0; i < 8; i += 1) {
+          roundedRect(-86 + i * 22, -54, 12, 24, 4);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#201714";
+        roundedRect(92, -6, 86, 20, 7);
+        ctx.fill();
+        ctx.strokeStyle = "#f1cf9d";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(-122, -29);
+        ctx.lineTo(262, -38);
+        ctx.stroke();
+        ctx.strokeStyle = "#aa8253";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(38, 1);
+        ctx.lineTo(122, 1);
+        ctx.stroke();
       } else if (weapon.id === "venom") {
         drawGunBase("#2b281f", "#684532", "#78bf69");
         ctx.fillStyle = "#78bf69";
@@ -2433,6 +2518,10 @@
         drawBowReloadAnimation();
         return;
       }
+      if (currentWeapon().buckshot) {
+        drawBuckshotReloadAnimation();
+        return;
+      }
       const w = window.innerWidth;
       const h = window.innerHeight;
       const total = Math.max(0.1, state.reloadTotal || state.reloading);
@@ -2465,6 +2554,57 @@
       ctx.font = "800 13px Inter, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(progress < 0.48 ? "Ejecting round" : "Chambering round", w / 2, y + 34);
+      ctx.restore();
+    }
+
+    function drawBuckshotReloadAnimation() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const total = Math.max(0.1, state.reloadTotal || state.reloading);
+      const progress = Math.max(0, Math.min(1, 1 - state.reloading / total));
+      const y = h * 0.68;
+      const shells = Math.max(1, currentWeapon().baseClip || 8);
+      const loaded = Math.max(0, Math.min(shells, Math.round(progress * shells)));
+
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 12, 11, 0.72)";
+      roundedRect(w / 2 - 205, y - 44, 410, 92, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#1f1914";
+      roundedRect(w * 0.22, y - 6, w * 0.36, 18, 8);
+      ctx.fill();
+      ctx.fillStyle = "#7c5a38";
+      roundedRect(w * 0.24, y - 24, 126, 14, 5);
+      ctx.fill();
+
+      const shellX = w * 0.25;
+      for (let i = 0; i < shells; i += 1) {
+        const x = shellX + i * 28;
+        const bob = Math.sin((progress * shells - i) * 1.2) * 5;
+        ctx.fillStyle = i < loaded ? "#f1cf9d" : "#6f6257";
+        roundedRect(x, y + 18 + bob, 12, 24, 4);
+        ctx.fill();
+        ctx.fillStyle = i < loaded ? "#c98d49" : "#4f453c";
+        roundedRect(x, y + 16 + bob, 12, 6, 3);
+        ctx.fill();
+      }
+
+      const pumpX = w * 0.34 + progress * 90;
+      ctx.fillStyle = "#8f6a47";
+      roundedRect(pumpX, y - 2, 118, 18, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#f1cf9d";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pumpX + 10, y + 6);
+      ctx.lineTo(pumpX + 70, y + 26);
+      ctx.stroke();
+
+      ctx.fillStyle = "#f4f0df";
+      ctx.font = "800 13px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(progress < 0.5 ? "Loading shells" : "Cycling action", w / 2, y + 34);
       ctx.restore();
     }
 
